@@ -15,6 +15,9 @@ type uploadFilter struct {
 	runtime  ox.Runtime
 	runners  []Runner
 	game     *itchio.Game
+	// keep both the 32 and the 64-bit build when a game has the two and
+	// both can run
+	anyArch bool
 }
 
 type NarrowDownUploadsResult struct {
@@ -37,6 +40,22 @@ func NarrowDownUploads(consumer *state.Consumer, game *itchio.Game, uploads []*i
 		runtime:  runtime,
 		runners:  runners,
 		game:     game,
+	}
+
+	return uf.narrowDownUploads(uploads)
+}
+
+// NarrowDownUpdates is NarrowDownUploads for what an installed upload
+// could be updated to. Where both the 32 and the 64-bit build of a game
+// can run, it keeps the two: which one is the update depends on what is
+// installed.
+func NarrowDownUpdates(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtime ox.Runtime, runners []Runner) *NarrowDownUploadsResult {
+	uf := &uploadFilter{
+		consumer: consumer,
+		runtime:  runtime,
+		runners:  runners,
+		game:     game,
+		anyArch:  true,
 	}
 
 	return uf.narrowDownUploads(uploads)
@@ -206,13 +225,23 @@ func (uf *uploadFilter) sortUploads(uploads []*itchio.Upload) []*itchio.Upload {
 }
 
 func (uf *uploadFilter) excludeWrongArch(uploads []*itchio.Upload) []*itchio.Upload {
-	uploads = excludeWrongArchFor(uploads, uf.runtime.Platform, uf.runtime.Is64)
+	// 64-bit runs both, so there is only a wrong one on 32-bit
+	skip := func(is64 bool) bool {
+		return uf.anyArch && is64
+	}
+
+	if !skip(uf.runtime.Is64) {
+		uploads = excludeWrongArchFor(uploads, uf.runtime.Platform, uf.runtime.Is64)
+	}
 
 	// a runner only gets a say on uploads the machine can't run itself
 	native := func(u *itchio.Upload) bool {
 		return IsCompatible(u.Platforms, uf.runtime)
 	}
 	for _, runner := range uf.runners {
+		if skip(runner.Is64) {
+			continue
+		}
 		kept := make(map[*itchio.Upload]bool)
 		for _, u := range excludeWrongArchFor(excludeUploads(uploads, native), runner.Platform, runner.Is64) {
 			kept[u] = true

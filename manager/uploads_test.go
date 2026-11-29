@@ -378,6 +378,13 @@ func Test_NarrowDownUploads_Runner(t *testing.T) {
 	assert.Equal(t, []*itchio.Upload{linux, windows64}, res.Uploads, "the native upload comes before the one the runner handles")
 	assert.Equal(t, []*itchio.Upload{windows32, mac}, res.IncompatibleUploads)
 
+	res = manager.NarrowDownUpdates(consumer, game, uploads, linux64, wine)
+	assert.Equal(t, []*itchio.Upload{linux, windows32, windows64}, res.Uploads, "an update can be to either architecture")
+
+	windows32bit := ox.Runtime{Platform: ox.PlatformWindows}
+	res = manager.NarrowDownUpdates(consumer, game, uploads, windows32bit, nil)
+	assert.Equal(t, []*itchio.Upload{windows32}, res.Uploads, "but not to a 64-bit build on a 32-bit machine")
+
 	universal := &itchio.Upload{Platforms: itchio.Platforms{Linux: "all", OSX: "all", Windows: "all"}, Filename: "game-universal.zip", Type: "default"}
 	res = manager.NarrowDownUploads(consumer, game, []*itchio.Upload{windows64, universal}, linux64, wine)
 	assert.Equal(t, []*itchio.Upload{universal, windows64}, res.Uploads, "an upload for every platform still runs natively")
