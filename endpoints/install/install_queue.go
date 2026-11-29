@@ -175,6 +175,10 @@ func InstallQueue(rc *butlerd.RequestContext, queueParams butlerd.InstallQueuePa
 				return nil, errors.WithStack(butlerd.CodeOperationAborted)
 			}
 
+			if int(r.Index) >= len(uploadsFilterResult.Uploads) {
+				return nil, errors.Errorf("PickUpload picked index %d, but only %d uploads were offered", r.Index, len(uploadsFilterResult.Uploads))
+			}
+
 			params.Upload = uploadsFilterResult.Uploads[r.Index]
 		}
 
