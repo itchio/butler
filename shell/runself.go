@@ -2,6 +2,7 @@ package shell
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -102,7 +103,7 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 	}
 
 	cmd := exec.CommandContext(ctx, info.SelfPath, args...)
-	parser := newParserWriter(consumer, res, params.OnResult)
+	parser, finishParsing := newParserWriter(consumer, res, params.OnResult)
 	cmd.Dir = info.WorkingDir
 	cmd.Stdout = parser
 	cmd.Stderr = loggerwriter.New(consumer, "err")
@@ -112,6 +113,8 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 	consumer.Debugf("Final info was: %#v", info)
 
 	err := cmd.Run()
+	// the last lines, often the error, may still be on their way
+	finishParsing()
 	if len(res.Errors) > 0 {
 		return nil, errors.New(res.Errors[0])
 	}
@@ -189,16 +192,25 @@ func fetchWindowsButler(ctx context.Context, params RunSelfParams, info *launchI
 	return nil
 }
 
-func newParserWriter(consumer *state.Consumer, res *RunSelfResult, onResult OnResultFunc) io.Writer {
+// newParserWriter returns a writer for the JSON lines of a child butler,
+// and a function that ends the stream and waits until all of it has been
+// handled. res must not be read before that function returns.
+func newParserWriter(consumer *state.Consumer, res *RunSelfResult, onResult OnResultFunc) (io.Writer, func()) {
 	pr, pw := io.Pipe()
+	done := make(chan struct{})
 
 	go func() {
-		// note: we don't care terribly about bufio.Scanner error
-		// conditions for this.
-		s := bufio.NewScanner(pr)
+		defer close(done)
 
-		for s.Scan() {
-			data := s.Bytes()
+		// not a bufio.Scanner: it gives up on long lines, and everything
+		// after one would be lost
+		r := bufio.NewReader(pr)
+		for {
+			line, readErr := r.ReadBytes('\n')
+			if readErr != nil && len(line) == 0 {
+				break
+			}
+			data := bytes.TrimRight(line, "\r\n")
 
 			obj := make(Any)
 			err := json.Unmarshal(data, &obj)
@@ -237,5 +249,9 @@ func newParserWriter(consumer *state.Consumer, res *RunSelfResult, onResult OnRe
 		}
 	}()
 
-	return pw
+	finish := func() {
+		pw.Close()
+		<-done
+	}
+	return pw, finish
 }
