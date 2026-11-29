@@ -18,6 +18,7 @@ import (
 	"github.com/itchio/butler/butlerd/messages"
 	"github.com/itchio/butler/cmd/operate"
 	"github.com/itchio/butler/database/models"
+	"github.com/itchio/butler/manager"
 	"github.com/itchio/dash"
 	"github.com/itchio/hush/manifest"
 
@@ -60,18 +61,13 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			return errors.WithStack(err)
 		}
 
-		hosts, err := rc.HostEnumerator().Enumerate(rc.Consumer)
-		if err != nil {
-			return err
-		}
-
 		var runtimes []dash.Flavor
 		for _, r := range params.Runtimes {
 			runtimes = append(runtimes, dash.Flavor(r))
 		}
 		targetRes, err := getTargets(rc, getTargetsParams{
 			info:              info,
-			hosts:             hosts,
+			runners:           manager.FindRunners(rc.Consumer),
 			runtimes:          runtimes,
 			unpackedAppImages: params.UnpackedAppImages,
 		})

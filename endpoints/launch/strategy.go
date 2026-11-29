@@ -10,7 +10,6 @@ import (
 
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/filtering"
-	"github.com/itchio/butler/manager"
 	"github.com/itchio/dash"
 	"github.com/itchio/headway/state"
 	"github.com/itchio/headway/united"
@@ -20,15 +19,14 @@ import (
 	"github.com/pkg/errors"
 )
 
-func ActionToLaunchTarget(ctx context.Context, consumer *state.Consumer, host manager.Host, installFolder string, manifestAction manifest.Action) (*butlerd.LaunchTarget, error) {
+func ActionToLaunchTarget(ctx context.Context, consumer *state.Consumer, platform ox.Platform, installFolder string, manifestAction manifest.Action) (*butlerd.LaunchTarget, error) {
 	if manifestAction.Platform == "" {
-		manifestAction.Platform = host.Runtime.Platform
+		manifestAction.Platform = platform
 	}
 
 	target := &butlerd.LaunchTarget{
 		Action:   &manifestAction,
 		Strategy: &butlerd.StrategyResult{},
-		Host:     host,
 	}
 
 	// is it a path?
@@ -60,7 +58,7 @@ func ActionToLaunchTarget(ctx context.Context, consumer *state.Consumer, host ma
 
 	if stats.IsDir() {
 		// is it an app bundle?
-		if host.Runtime.Platform == ox.PlatformOSX && strings.HasSuffix(strings.ToLower(fullPath), ".app") {
+		if platform == ox.PlatformOSX && strings.HasSuffix(strings.ToLower(fullPath), ".app") {
 			consumer.Infof("(%s) is an app bundle, picking native strategy", fullPath)
 			target.Strategy = &butlerd.StrategyResult{
 				Strategy:       butlerd.LaunchStrategyNative,
@@ -90,7 +88,7 @@ func ActionToLaunchTarget(ctx context.Context, consumer *state.Consumer, host ma
 	if len(verdict.Candidates) > 0 {
 		consumer.Infof("(%s) yielded %d candidates when configured with dash", fullPath, len(verdict.Candidates))
 		candidate := verdict.Candidates[0]
-		target, err := CandidateToLaunchTarget(consumer, filepath.Dir(fullPath), host, candidate)
+		target, err := CandidateToLaunchTarget(consumer, filepath.Dir(fullPath), candidate)
 		if err != nil {
 			return nil, errors.WithStack(err)
 		}
@@ -124,7 +122,7 @@ func appBundleCandidate(installFolder string, fullPath string, actionPath string
 	}
 }
 
-func CandidateToLaunchTarget(consumer *state.Consumer, basePath string, host manager.Host, candidate *dash.Candidate) (*butlerd.LaunchTarget, error) {
+func CandidateToLaunchTarget(consumer *state.Consumer, basePath string, candidate *dash.Candidate) (*butlerd.LaunchTarget, error) {
 	fullPath := filepath.Join(basePath, filepath.FromSlash(candidate.Path))
 
 	name := filepath.Base(fullPath)
@@ -133,7 +131,6 @@ func CandidateToLaunchTarget(consumer *state.Consumer, basePath string, host man
 	}
 
 	target := &butlerd.LaunchTarget{
-		Host: host,
 		Action: &manifest.Action{
 			Name: name,
 			Path: candidate.Path,
@@ -166,7 +163,7 @@ func CandidateToLaunchTarget(consumer *state.Consumer, basePath string, host man
 // runs what the action points at: a payload file, or a folder holding
 // one. The action stays, with its name, arguments and settings; only the
 // strategy changes. Anything else is returned as it was.
-func runtimeTargetForAction(ctx context.Context, consumer *state.Consumer, host manager.Host, target *butlerd.LaunchTarget, runtimes []dash.Flavor) *butlerd.LaunchTarget {
+func runtimeTargetForAction(ctx context.Context, consumer *state.Consumer, target *butlerd.LaunchTarget, runtimes []dash.Flavor) *butlerd.LaunchTarget {
 	if len(runtimes) == 0 || target.Strategy == nil {
 		return target
 	}
@@ -199,7 +196,8 @@ func runtimeTargetForAction(ctx context.Context, consumer *state.Consumer, host 
 		return target
 	}
 	consumer.Infof("Action '%s' points at a %s payload the client runs itself", target.Action.Name, candidate.Flavor)
-	runtimeTarget := RuntimeLaunchTarget(basePath, host, candidate)
+	runtimeTarget := RuntimeLaunchTarget(basePath, candidate)
+	runtimeTarget.Host = target.Host
 	runtimeTarget.Action = target.Action
 	return runtimeTarget
 }
@@ -207,7 +205,7 @@ func runtimeTargetForAction(ctx context.Context, consumer *state.Consumer, host 
 // RuntimeLaunchTarget describes a payload the client runs with its own
 // runtime. Unlike the shell fallback, the target path is the payload
 // itself, file or folder.
-func RuntimeLaunchTarget(basePath string, host manager.Host, candidate *dash.Candidate) *butlerd.LaunchTarget {
+func RuntimeLaunchTarget(basePath string, candidate *dash.Candidate) *butlerd.LaunchTarget {
 	fullPath := filepath.Join(basePath, filepath.FromSlash(candidate.Path))
 
 	name := filepath.Base(fullPath)
@@ -216,7 +214,6 @@ func RuntimeLaunchTarget(basePath string, host manager.Host, candidate *dash.Can
 	}
 
 	return &butlerd.LaunchTarget{
-		Host: host,
 		Action: &manifest.Action{
 			Name: name,
 			Path: candidate.Path,

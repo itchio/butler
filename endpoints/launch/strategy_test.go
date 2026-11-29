@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/itchio/butler/butlerd"
-	"github.com/itchio/butler/manager"
 	"github.com/itchio/dash"
 	"github.com/itchio/headway/state"
 	"github.com/itchio/hush/manifest"
@@ -18,9 +17,7 @@ func TestActionToLaunchTarget_AppBundleCarriesCandidate(t *testing.T) {
 	t.Parallel()
 
 	installFolder := t.TempDir()
-	host := manager.Host{
-		Runtime: ox.Runtime{Platform: ox.PlatformOSX, Is64: true},
-	}
+	platform := ox.PlatformOSX
 	consumer := &state.Consumer{}
 
 	tests := []struct {
@@ -44,7 +41,7 @@ func TestActionToLaunchTarget_AppBundleCarriesCandidate(t *testing.T) {
 				Name: "Play",
 				Path: tt.bundleRel,
 			}
-			target, err := ActionToLaunchTarget(context.Background(), consumer, host, installFolder, action)
+			target, err := ActionToLaunchTarget(context.Background(), consumer, platform, installFolder, action)
 			if err != nil {
 				t.Fatalf("resolving app bundle action: %v", err)
 			}
@@ -92,14 +89,14 @@ func TestRuntimeTargetForAction(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	host := manager.Host{Runtime: ox.Runtime{Platform: ox.PlatformLinux, Is64: true}}
+	platform := ox.PlatformLinux
 	consumer := &state.Consumer{}
 	resolve := func(path string, runtimes ...dash.Flavor) *butlerd.LaunchTarget {
-		target, err := ActionToLaunchTarget(context.Background(), consumer, host, installFolder, manifest.Action{Name: "play", Path: path, Args: []string{"-x"}})
+		target, err := ActionToLaunchTarget(context.Background(), consumer, platform, installFolder, manifest.Action{Name: "play", Path: path, Args: []string{"-x"}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return runtimeTargetForAction(context.Background(), consumer, host, target, runtimes)
+		return runtimeTargetForAction(context.Background(), consumer, target, runtimes)
 	}
 
 	// a folder with a LÖVE game inside, browsed until the client runs LÖVE

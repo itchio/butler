@@ -18,13 +18,12 @@ import (
 	"github.com/itchio/ox"
 )
 
-func linuxWithWine() (ox.Runtime, []manager.Host) {
+func linuxWithWine() (ox.Runtime, []manager.Runner) {
 	native := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
-	return native, []manager.Host{
-		{Runtime: native},
+	return native, []manager.Runner{
 		{
-			Runtime: ox.Runtime{Platform: ox.PlatformWindows},
-			Wrapper: &manager.Wrapper{WrapperBinary: "wine"},
+			Platform: ox.PlatformWindows,
+			Wrapper:  manager.Wrapper{WrapperBinary: "wine"},
 		},
 	}
 }
@@ -32,7 +31,7 @@ func linuxWithWine() (ox.Runtime, []manager.Host) {
 func TestResolveTargets_AllManifestActionsFail(t *testing.T) {
 	t.Parallel()
 
-	runtime, hosts := linuxWithWine()
+	runtime, wine := linuxWithWine()
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
 	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
 
@@ -45,7 +44,7 @@ func TestResolveTargets_AllManifestActionsFail(t *testing.T) {
 		},
 	}
 
-	_, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, hosts, nil, false)
+	_, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, wine, nil, false)
 	if err == nil {
 		t.Fatalf("expected error when all manifest actions fail")
 	}
@@ -67,7 +66,7 @@ func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 		}
 	}
 
-	runtime, hosts := linuxWithWine()
+	runtime, wine := linuxWithWine()
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
 	info := withInstallFolderInfo{installFolder: installFolder, runtime: runtime}
 
@@ -81,8 +80,8 @@ func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 		},
 	}
 
-	describe := func(hosts []manager.Host) []string {
-		targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, hosts, nil, false)
+	describe := func(runners []manager.Runner) []string {
+		targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, runners, nil, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -100,12 +99,12 @@ func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 	// what this machine opens itself is never also handed to wine, and
 	// actions on the same file stay apart
 	want := []string{"web html native", "play native wine", "configure native wine", "site url native", "folder shell native"}
-	if got := describe(hosts); !slices.Equal(got, want) {
+	if got := describe(wine); !slices.Equal(got, want) {
 		t.Fatalf("with wine:\n got %v\nwant %v", got, want)
 	}
 
 	want = []string{"web html native", "site url native", "folder shell native"}
-	if got := describe(hosts[:1]); !slices.Equal(got, want) {
+	if got := describe(nil); !slices.Equal(got, want) {
 		t.Fatalf("without wine:\n got %v\nwant %v", got, want)
 	}
 }
@@ -113,7 +112,7 @@ func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 func TestResolveTargets_ScanAddsWrappedExecutables(t *testing.T) {
 	t.Parallel()
 
-	runtime, hosts := linuxWithWine()
+	runtime, wine := linuxWithWine()
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
 	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
 	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
@@ -121,7 +120,7 @@ func TestResolveTargets_ScanAddsWrappedExecutables(t *testing.T) {
 		{Path: "game.exe", Flavor: dash.FlavorNativeWindows},
 	}}
 
-	targets, err := resolveTargets(rc, nil, verdict, info, hosts, nil, false)
+	targets, err := resolveTargets(rc, nil, verdict, info, wine, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +128,7 @@ func TestResolveTargets_ScanAddsWrappedExecutables(t *testing.T) {
 		t.Fatalf("expected the native build, then the windows build under wine, got %+v", targets)
 	}
 
-	targets, err = resolveTargets(rc, nil, verdict, info, hosts[:1], nil, false)
+	targets, err = resolveTargets(rc, nil, verdict, info, nil, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +148,6 @@ func TestResolveTargets_PartialManifestResolution(t *testing.T) {
 		installFolder: installFolder,
 		runtime:       runtime,
 	}
-	host := manager.Host{Runtime: runtime}
 
 	validActionDir := filepath.Join(installFolder, "Sample Evil App")
 	if err := os.MkdirAll(validActionDir, 0o755); err != nil {
@@ -169,7 +167,7 @@ func TestResolveTargets_PartialManifestResolution(t *testing.T) {
 		},
 	}
 
-	targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, []manager.Host{host}, nil, false)
+	targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, nil, nil, false)
 	if err != nil {
 		t.Fatalf("expected no error when at least one native action resolves, got: %v", err)
 	}
@@ -280,7 +278,6 @@ func TestResolveTargets_Runtimes(t *testing.T) {
 		installFolder: installFolder,
 		runtime:       runtime,
 	}
-	host := manager.Host{Runtime: runtime}
 
 	verdict, err := dash.Configure(context.Background(), installFolder, dash.ConfigureParams{Consumer: &state.Consumer{}})
 	if err != nil {
@@ -288,7 +285,7 @@ func TestResolveTargets_Runtimes(t *testing.T) {
 	}
 
 	// no runtimes: the lone payload falls back to the shell strategy, as before
-	targets, err := resolveTargets(rc, nil, verdict, info, []manager.Host{host}, nil, false)
+	targets, err := resolveTargets(rc, nil, verdict, info, nil, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +294,7 @@ func TestResolveTargets_Runtimes(t *testing.T) {
 	}
 
 	// a runtime for another system changes nothing
-	targets, err = resolveTargets(rc, nil, verdict, info, []manager.Host{host}, []dash.Flavor{"rom:gba"}, false)
+	targets, err = resolveTargets(rc, nil, verdict, info, nil, []dash.Flavor{"rom:gba"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +303,7 @@ func TestResolveTargets_Runtimes(t *testing.T) {
 	}
 
 	for _, runtimes := range [][]dash.Flavor{{"rom:nes"}, {"rom"}} {
-		targets, err = resolveTargets(rc, nil, verdict, info, []manager.Host{host}, runtimes, false)
+		targets, err = resolveTargets(rc, nil, verdict, info, nil, runtimes, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -366,7 +363,6 @@ func TestResolveTargets_UnpackedAppImages(t *testing.T) {
 	runtime := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
 	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
-	host := manager.Host{Runtime: runtime}
 	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
 		{Path: "Game.AppImage", Depth: 0, Flavor: dash.FlavorNativeLinux, Arch: dash.ArchAmd64, LinuxInfo: &dash.LinuxInfo{AppImage: true}},
 		{Path: "Game.AppImage.d/AppRun", Depth: 1, Flavor: dash.FlavorNativeLinux, Arch: dash.ArchAmd64, LinuxInfo: &dash.LinuxInfo{}},
@@ -377,7 +373,7 @@ func TestResolveTargets_UnpackedAppImages(t *testing.T) {
 		unpacked bool
 		want     string
 	}{{false, "Game.AppImage"}, {true, "Game.AppImage.d/AppRun"}} {
-		targets, err := resolveTargets(rc, nil, verdict, info, []manager.Host{host}, nil, tc.unpacked)
+		targets, err := resolveTargets(rc, nil, verdict, info, nil, nil, tc.unpacked)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -390,7 +386,7 @@ func TestResolveTargets_UnpackedAppImages(t *testing.T) {
 func TestResolveTargets_ActionForAnotherPlatform(t *testing.T) {
 	t.Parallel()
 
-	runtime, hosts := linuxWithWine()
+	runtime, wine := linuxWithWine()
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
 	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
 	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
@@ -405,8 +401,8 @@ func TestResolveTargets_ActionForAnotherPlatform(t *testing.T) {
 		},
 	}
 
-	for _, hosts := range [][]manager.Host{hosts, hosts[:1]} {
-		targets, err := resolveTargets(rc, appManifest, verdict, info, hosts, nil, false)
+	for _, runners := range [][]manager.Runner{wine, nil} {
+		targets, err := resolveTargets(rc, appManifest, verdict, info, runners, nil, false)
 		if err != nil {
 			t.Fatal(err)
 		}

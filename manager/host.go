@@ -2,7 +2,6 @@ package manager
 
 import (
 	"fmt"
-	"os/exec"
 
 	itchio "github.com/itchio/go-itchio"
 	"github.com/itchio/headway/state"
@@ -46,27 +45,8 @@ func (dre *defaultHostEnumerator) Enumerate(consumer *state.Consumer) (Hosts, er
 	rts := Hosts{
 		native,
 	}
-
-	if native.Runtime.Platform != ox.PlatformWindows {
-		consumer.Debugf("Looking for wine...")
-
-		// determine if wine is installed
-		winePath, err := exec.LookPath("wine")
-		if err == nil {
-			consumer.Debugf("Found wine at: (%s)", winePath)
-			rts = append(rts, Host{
-				Runtime: ox.Runtime{
-					Platform: ox.PlatformWindows,
-					Is64:     false, // 32-bit windows supports both
-				},
-				Wrapper: &Wrapper{
-					WrapperBinary:      winePath,
-					NeedRelativeTarget: true,
-				},
-			})
-		} else {
-			consumer.Debugf("While looking for wine: %+v", err)
-		}
+	for _, runner := range FindRunners(consumer) {
+		rts = append(rts, runner.Host())
 	}
 
 	return rts, nil
@@ -91,22 +71,6 @@ func (h Hosts) IsCompatible(p itchio.Platforms) bool {
 		}
 	}
 	return false
-}
-
-func (h Hosts) Platforms() []ox.Platform {
-	var platforms []ox.Platform
-
-	for _, r := range h {
-		// don't add platforms twice
-		for _, p := range platforms {
-			if p == r.Runtime.Platform {
-				continue
-			}
-		}
-		platforms = append(platforms, r.Runtime.Platform)
-	}
-
-	return platforms
 }
 
 type singleHostEnumerator struct {

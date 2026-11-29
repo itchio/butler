@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"crawshaw.io/sqlite"
-	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/cmd/configure"
 	"github.com/itchio/butler/cmd/operate"
@@ -139,8 +138,9 @@ func getUploadAndBuild(rc *butlerd.RequestContext, info withInstallFolderInfo) (
 }
 
 type getTargetsParams struct {
-	info  withInstallFolderInfo
-	hosts []manager.Host
+	info withInstallFolderInfo
+	// wrappers this machine has for executables of other platforms (wine)
+	runners []manager.Runner
 	// payload flavors the client runs itself, see LaunchGetTargetsParams
 	runtimes []dash.Flavor
 	// fill imports, glibc, SDL and display info on native candidates
@@ -155,13 +155,6 @@ type getTargetsResult struct {
 }
 
 func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTargetsResult, error) {
-	err := validation.ValidateStruct(&params,
-		validation.Field(&params.hosts, validation.Required),
-	)
-	if err != nil {
-		return nil, err
-	}
-
 	consumer := rc.Consumer
 	info := params.info
 
@@ -196,7 +189,7 @@ func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTarget
 	// take the folder away.
 	contentUpload := upload != nil && isContentUploadType(upload.Type)
 
-	targets, err := resolveTargets(rc, appManifest, verdict, info, params.hosts, params.runtimes, params.unpackedAppImages)
+	targets, err := resolveTargets(rc, appManifest, verdict, info, params.runners, params.runtimes, params.unpackedAppImages)
 	if err != nil {
 		if !contentUpload {
 			return nil, err
@@ -206,6 +199,7 @@ func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTarget
 
 	browse := func(name, icon string) *butlerd.LaunchTarget {
 		return &butlerd.LaunchTarget{
+			Host: manager.Host{Runtime: info.runtime},
 			Action: &manifest.Action{
 				Name: name,
 				Icon: icon,
@@ -248,26 +242,45 @@ func opensFolder(targets []*butlerd.LaunchTarget, folder string) bool {
 	return false
 }
 
+// machine is what launch targets are resolved for: this computer, and the
+// runners it has for other platforms' executables.
+type machine struct {
+	runtime ox.Runtime
+	runners []manager.Runner
+}
+
+// hostFor returns how something runs here: on the computer itself, or
+// for an executable of another platform, through a runner. A nil platform
+// is anything that isn't tied to one.
+func (m machine) hostFor(platform *ox.Platform) (manager.Host, bool) {
+	if platform == nil || *platform == m.runtime.Platform {
+		return manager.Host{Runtime: m.runtime}, true
+	}
+	for _, runner := range m.runners {
+		if runner.Platform == *platform {
+			return runner.Host(), true
+		}
+	}
+	return manager.Host{}, false
+}
+
 // resolveTargets lists the ways to launch what is in the install folder:
 // the manifest's actions, or what a scan of the folder finds when no
-// action applies. Each target is found once and belongs to the one host
-// that runs it: this machine, or for an executable of another platform,
-// the host that wraps it (wine).
+// action applies. Each target is found once.
 func resolveTargets(rc *butlerd.RequestContext,
 	appManifest *manifest.Manifest,
 	verdict *dash.Verdict,
 	info withInstallFolderInfo,
-	hosts []manager.Host,
+	runners []manager.Runner,
 	runtimes []dash.Flavor,
 	unpackedAppImages bool,
 ) ([]*butlerd.LaunchTarget, error) {
 	consumer := rc.Consumer
 
-	native := manager.Host{Runtime: info.runtime}
-	var wrappers []manager.Host
-	for _, host := range hosts {
-		if host.Wrapper != nil && host.Runtime.Platform != native.Runtime.Platform {
-			wrappers = append(wrappers, host)
+	m := machine{runtime: info.runtime}
+	for _, runner := range runners {
+		if runner.Platform != info.runtime.Platform {
+			m.runners = append(m.runners, runner)
 		}
 	}
 
@@ -280,7 +293,7 @@ func resolveTargets(rc *butlerd.RequestContext,
 		var firstActionErr error
 
 		for _, action := range appManifest.Actions {
-			target, err := resolveAction(rc.Ctx, consumer, native, wrappers, info.installFolder, action, runtimes)
+			target, err := resolveAction(rc.Ctx, consumer, m, info.installFolder, action, runtimes)
 			if err != nil {
 				failedActionCount++
 				if firstActionErr == nil {
@@ -311,13 +324,13 @@ func resolveTargets(rc *butlerd.RequestContext,
 
 	consumer.Infof("Scanning the install folder for launch targets")
 	filterParams := dash.FilterParams{
-		OS:                native.Runtime.OS(),
-		Arch:              native.Runtime.Arch(),
+		OS:                m.runtime.OS(),
+		Arch:              m.runtime.Arch(),
 		Runtimes:          slices.Clone(runtimes),
 		UnpackedAppImages: unpackedAppImages,
 	}
-	for _, wrapper := range wrappers {
-		if wrapper.Runtime.Platform == ox.PlatformWindows {
+	for _, runner := range m.runners {
+		if runner.Platform == ox.PlatformWindows {
 			filterParams.Runtimes = append(filterParams.Runtimes, dash.FlavorNativeWindows, dash.FlavorScriptWindows)
 			break
 		}
@@ -326,19 +339,22 @@ func resolveTargets(rc *butlerd.RequestContext,
 	filtered := verdict.Filter(consumer, filterParams)
 	for _, candidate := range filtered.Candidates {
 		if dash.MatchesRuntime(candidate, runtimes) {
-			targets = append(targets, RuntimeLaunchTarget(info.installFolder, native, candidate))
+			target := RuntimeLaunchTarget(info.installFolder, candidate)
+			target.Host, _ = m.hostFor(nil)
+			targets = append(targets, target)
 			continue
 		}
 
-		host, ok := hostFor(candidate, native, wrappers)
+		host, ok := m.hostFor(flavorToPlatform(candidate.Flavor))
 		if !ok {
 			consumer.Warnf("Nothing here runs (%s), skipping", candidate.Path)
 			continue
 		}
-		target, err := CandidateToLaunchTarget(consumer, info.installFolder, host, candidate)
+		target, err := CandidateToLaunchTarget(consumer, info.installFolder, candidate)
 		if err != nil {
 			return nil, err
 		}
+		target.Host = host
 		// candidates that can't be launched fall back to opening their
 		// folder, which is only worth offering once
 		if target.Strategy.Strategy == butlerd.LaunchStrategyShell && opensFolder(targets, target.Strategy.FullTargetPath) {
@@ -350,42 +366,54 @@ func resolveTargets(rc *butlerd.RequestContext,
 	return targets, nil
 }
 
-// hostFor returns the host that runs a candidate: this machine, unless it
-// is an executable for another platform that a wrapper handles.
-func hostFor(candidate *dash.Candidate, native manager.Host, wrappers []manager.Host) (manager.Host, bool) {
-	platform := flavorToPlatform(candidate.Flavor)
-	if platform == nil || *platform == native.Runtime.Platform {
-		return native, true
-	}
-	for _, wrapper := range wrappers {
-		if wrapper.Runtime.Platform == *platform {
-			return wrapper, true
-		}
-	}
-	return manager.Host{}, false
-}
-
-// resolveAction turns a manifest action into a launch target on the host
-// that runs it. It returns nil when the action points at something no
-// host here runs, and an error when it points at nothing at all.
+// resolveAction turns a manifest action into a launch target. It returns
+// nil when the action points at something this machine has no way to run,
+// and an error when it points at nothing at all.
 func resolveAction(ctx context.Context,
 	consumer *state.Consumer,
-	native manager.Host,
-	wrappers []manager.Host,
+	m machine,
 	installFolder string,
 	action manifest.Action,
 	runtimes []dash.Flavor,
 ) (*butlerd.LaunchTarget, error) {
-	forNative := action.RunsOn(native.Runtime.Platform)
+	finish := func(target *butlerd.LaunchTarget, host manager.Host) *butlerd.LaunchTarget {
+		target.Host = host
+		if action.Platform == "" {
+			target.Action.Platform = host.Runtime.Platform
+		}
+		if host.Wrapper == nil {
+			target = runtimeTargetForAction(ctx, consumer, target, runtimes)
+		}
+		return target
+	}
+
+	// {{EXT}} names a different file per platform: the one this computer
+	// would run comes first, then the ones its runners would
+	platforms := []ox.Platform{m.runtime.Platform}
+	for _, runner := range m.runners {
+		platforms = append(platforms, runner.Platform)
+	}
+
+	forMachine := action.RunsOn(m.runtime.Platform)
 	resolved := false
 	var firstErr error
-	// pages, links, folders and payloads are this machine's to open, but
-	// only once no host has found an executable: {{EXT}} expands per
-	// platform, and "Game" can be a data folder next to "Game.exe"
+	// a folder or a file to open is the last resort, used only once no
+	// executable was found: "Game" can be a data folder next to "Game.exe"
 	var opened *butlerd.LaunchTarget
+	tried := make(map[string]bool)
 
-	for _, host := range append([]manager.Host{native}, wrappers...) {
-		target, err := ActionToLaunchTarget(ctx, consumer, host, installFolder, action)
+	for i, platform := range platforms {
+		expandFor := action.Platform
+		if expandFor == "" {
+			expandFor = platform
+		}
+		path := action.ExpandPath(expandFor, installFolder)
+		if tried[path] {
+			continue
+		}
+		tried[path] = true
+
+		target, err := ActionToLaunchTarget(ctx, consumer, platform, installFolder, action)
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err
@@ -393,35 +421,42 @@ func resolveAction(ctx context.Context,
 			continue
 		}
 		resolved = true
-		isNative := host.Wrapper == nil
 
 		if candidate := target.Strategy.Candidate; candidate != nil {
-			if platform := flavorToPlatform(candidate.Flavor); platform != nil {
-				// an executable belongs to the host for its platform,
-				// whatever the manifest says
-				if *platform != host.Runtime.Platform {
+			if execPlatform := flavorToPlatform(candidate.Flavor); execPlatform != nil {
+				// an executable runs wherever its platform does, whatever
+				// the manifest says
+				host, ok := m.hostFor(execPlatform)
+				if !ok {
 					continue
 				}
-				if isNative {
-					target = runtimeTargetForAction(ctx, consumer, host, target, runtimes)
-				}
-				return target, nil
+				return finish(target, host), nil
 			}
 		}
 
+		if i != 0 || !forMachine {
+			continue
+		}
+		if target.Strategy.Strategy != butlerd.LaunchStrategyShell {
+			// a script, jar, payload, page or link is the computer's to
+			// run, and nothing a runner would find replaces it
+			host, _ := m.hostFor(nil)
+			return finish(target, host), nil
+		}
 		// off macOS an app bundle is a folder, not something to offer
-		foreignBundle := native.Runtime.Platform != ox.PlatformOSX &&
+		foreignBundle := m.runtime.Platform != ox.PlatformOSX &&
 			strings.HasSuffix(strings.ToLower(target.Strategy.FullTargetPath), ".app")
-		if isNative && forNative && !foreignBundle {
+		if !foreignBundle {
 			opened = target
 		}
 	}
 
 	if opened != nil {
-		return runtimeTargetForAction(ctx, consumer, native, opened, runtimes), nil
+		host, _ := m.hostFor(nil)
+		return finish(opened, host), nil
 	}
 	// an action for another platform may name a file this build lacks
-	if resolved || !forNative {
+	if resolved || !forMachine {
 		return nil, nil
 	}
 	return nil, firstErr

@@ -126,7 +126,7 @@ func Validate(ctx context.Context, consumer *state.Consumer) error {
 			for i, candidate := range verdict.Candidates {
 				consumer.Infof("")
 				consumer.Infof("  → Implicit launch target %d", i+1)
-				target, err := launch.CandidateToLaunchTarget(nil, dir, host, candidate)
+				target, err := launch.CandidateToLaunchTarget(nil, dir, candidate)
 				if err != nil {
 					showError("%s", err.Error())
 				} else {
@@ -243,7 +243,7 @@ func Validate(ctx context.Context, consumer *state.Consumer) error {
 				consumer.Infof("    Passes arguments: %s", strings.Join(action.Args, " ::: "))
 			}
 			if hasDir {
-				target, err := launch.ActionToLaunchTarget(ctx, consumer, host, dir, action)
+				target, err := launch.ActionToLaunchTarget(ctx, consumer, host.Runtime.Platform, dir, action)
 				if err != nil {
 					showError("%s", err.Error())
 				} else {
