@@ -22,6 +22,7 @@ func linuxWithWine() (ox.Runtime, []manager.Runner) {
 	native := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
 	return native, []manager.Runner{
 		{
+			Name:     "wine",
 			Platform: ox.PlatformWindows,
 			Wrapper:  manager.Wrapper{WrapperBinary: "wine"},
 		},
@@ -88,8 +89,8 @@ func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 		var res []string
 		for _, target := range targets {
 			runner := "native"
-			if target.Host.Wrapper != nil {
-				runner = target.Host.Wrapper.WrapperBinary
+			if len(target.Runners) > 0 {
+				runner = target.Runners[0].Name
 			}
 			res = append(res, target.Action.Name+" "+string(target.Strategy.Strategy)+" "+runner)
 		}
@@ -124,7 +125,7 @@ func TestResolveTargets_ScanAddsWrappedExecutables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(targets) != 2 || targets[0].Host.Wrapper != nil || targets[1].Host.Wrapper == nil {
+	if len(targets) != 2 || len(targets[0].Runners) != 0 || len(targets[1].Runners) != 1 {
 		t.Fatalf("expected the native build, then the windows build under wine, got %+v", targets)
 	}
 
@@ -472,7 +473,7 @@ func TestResolveTargets_ExtAction(t *testing.T) {
 				t.Fatalf("expected one target, got %+v", targets)
 			}
 			got := filepath.Base(targets[0].Strategy.FullTargetPath)
-			gotWine := targets[0].Host.Wrapper != nil
+			gotWine := len(targets[0].Runners) > 0
 			if got != tc.want || gotWine != tc.wantWine {
 				t.Fatalf("got %s (wine: %v), want %s (wine: %v)", got, gotWine, tc.want, tc.wantWine)
 			}

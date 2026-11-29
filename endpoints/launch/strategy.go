@@ -198,6 +198,7 @@ func runtimeTargetForAction(ctx context.Context, consumer *state.Consumer, targe
 	consumer.Infof("Action '%s' points at a %s payload the client runs itself", target.Action.Name, candidate.Flavor)
 	runtimeTarget := RuntimeLaunchTarget(basePath, candidate)
 	runtimeTarget.Host = target.Host
+	runtimeTarget.Runners = target.Runners
 	runtimeTarget.Action = target.Action
 	return runtimeTarget
 }

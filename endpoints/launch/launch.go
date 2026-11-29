@@ -65,9 +65,10 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 		for _, r := range params.Runtimes {
 			runtimes = append(runtimes, dash.Flavor(r))
 		}
+		runners := manager.FindRunners(rc.Consumer)
 		targetRes, err := getTargets(rc, getTargetsParams{
 			info:              info,
-			runners:           manager.FindRunners(rc.Consumer),
+			runners:           runners,
 			runtimes:          runtimes,
 			unpackedAppImages: params.UnpackedAppImages,
 		})
@@ -177,7 +178,11 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 
 		consumer.Infof("→ Using strategy (%s)", target.Strategy.Strategy)
 		consumer.Infof("  target (%s)", target.Strategy.FullTargetPath)
-		consumer.Infof("  host (%s)", target.Host)
+		host, err := hostForTarget(target, runners)
+		if err != nil {
+			return err
+		}
+		consumer.Infof("  host (%s)", host)
 
 		launcher := launchers[target.Strategy.Strategy]
 		if launcher == nil {
@@ -303,7 +308,7 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			ForcePrereqs:  params.ForcePrereqs,
 			Access:        access.OnlyAPIKey(),
 			InstallFolder: installFolder,
-			Host:          target.Host,
+			Host:          host,
 
 			SessionStarted: sessionStarted,
 		}

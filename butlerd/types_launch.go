@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/itchio/butler/manager"
 	"github.com/itchio/dash"
 	"github.com/itchio/hush/manifest"
+	"github.com/itchio/ox"
 )
 
 type LaunchTarget struct {
@@ -14,11 +14,33 @@ type LaunchTarget struct {
 	// For implicit launch targets, a minimal one will be generated.
 	Action *manifest.Action `json:"action"`
 
-	// Host this launch target was found for
-	Host manager.Host `json:"host"`
+	// Deprecated. The runtime the target is run as: its first runner's
+	// when it has runners, otherwise the machine's. Clients should tell
+	// how a target runs from runners, and what it is from the strategy's
+	// candidate.
+	Host LaunchHost `json:"host"`
+
+	// What can run this target when the machine doesn't run it itself,
+	// preferred first. Empty when the machine runs it.
+	Runners []LaunchRunner `json:"runners"`
 
 	// Detailed launch strategy
 	Strategy *StrategyResult `json:"strategy"`
+}
+
+type LaunchHost struct {
+	// os + arch, e.g. windows-i386, linux-amd64
+	Runtime ox.Runtime `json:"runtime"`
+}
+
+// Something that runs executables built for another platform, like wine
+// runs windows ones.
+type LaunchRunner struct {
+	// Identifies the runner, for example "wine"
+	Name string `json:"name"`
+
+	// The platform whose executables it runs
+	Platform ox.Platform `json:"platform"`
 }
 
 type StrategyResult struct {

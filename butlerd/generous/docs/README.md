@@ -12151,8 +12151,18 @@ For implicit launch targets, a minimal one will be generated.</p>
 </tr>
 <tr>
 <td><code>host</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Host__TypeHint">Host</span></code></td>
-<td><p>Host this launch target was found for</p>
+<td><code class="typename"><span class="type" data-tip-selector="#LaunchHost__TypeHint">LaunchHost</span></code></td>
+<td><p>Deprecated. The runtime the target is run as: its first runner&rsquo;s
+when it has runners, otherwise the machine&rsquo;s. Clients should tell
+how a target runs from runners, and what it is from the strategy&rsquo;s
+candidate.</p>
+</td>
+</tr>
+<tr>
+<td><code>runners</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span>[]</code></td>
+<td><p>What can run this target when the machine doesn&rsquo;t run it itself,
+preferred first. Empty when the machine runs it.</p>
 </td>
 </tr>
 <tr>
@@ -12175,11 +12185,99 @@ For implicit launch targets, a minimal one will be generated.</p>
 </tr>
 <tr>
 <td><code>host</code></td>
-<td><code class="typename"><span class="type">Host</span></code></td>
+<td><code class="typename"><span class="type">LaunchHost</span></code></td>
+</tr>
+<tr>
+<td><code>runners</code></td>
+<td><code class="typename"><span class="type">LaunchRunner</span>[]</code></td>
 </tr>
 <tr>
 <td><code>strategy</code></td>
 <td><code class="typename"><span class="type">Strategy</span></code></td>
+</tr>
+</table>
+
+</div>
+
+### LaunchHost (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>runtime</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Runtime__TypeHint">Runtime</span></code></td>
+<td><p>os + arch, e.g. windows-i386, linux-amd64</p>
+</td>
+</tr>
+</table>
+
+
+<div id="LaunchHost__TypeHint" class="tip-content">
+<p>LaunchHost (struct) <a href="#/?id=launchhost-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>runtime</code></td>
+<td><code class="typename"><span class="type">Runtime</span></code></td>
+</tr>
+</table>
+
+</div>
+
+### LaunchRunner (struct)
+
+
+<p>
+<p>Something that runs executables built for another platform, like wine
+runs windows ones.</p>
+
+</p>
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>name</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p>Identifies the runner, for example &ldquo;wine&rdquo;</p>
+</td>
+</tr>
+<tr>
+<td><code>platform</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Platform__TypeHint">Platform</span></code></td>
+<td><p>The platform whose executables it runs</p>
+</td>
+</tr>
+</table>
+
+
+<div id="LaunchRunner__TypeHint" class="tip-content">
+<p>LaunchRunner (struct) <a href="#/?id=launchrunner-struct">(Go to definition)</a></p>
+
+<p>
+<p>Something that runs executables built for another platform, like wine
+runs windows ones.</p>
+
+</p>
+
+<table class="field-table">
+<tr>
+<td><code>name</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>platform</code></td>
+<td><code class="typename"><span class="type">Platform</span></code></td>
 </tr>
 </table>
 
@@ -15824,150 +15922,6 @@ Type alias for string
 </tr>
 <tr>
 <td><code>upToDate</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-</tr>
-</table>
-
-</div>
-
-### Host (struct)
-
-
-
-<p>
-<span class="header">Fields</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>runtime</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Runtime__TypeHint">Runtime</span></code></td>
-<td><p>os + arch, e.g. windows-i386, linux-amd64</p>
-</td>
-</tr>
-<tr>
-<td><code>wrapper</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Wrapper__TypeHint">Wrapper</span></code></td>
-<td><p><span class="tag">Optional</span> wrapper tool (wine, etc.) that butler can launch itself</p>
-</td>
-</tr>
-<tr>
-<td><code>remoteLaunchName</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p><span class="tag">Optional</span></p>
-</td>
-</tr>
-</table>
-
-
-<div id="Host__TypeHint" class="tip-content">
-<p>Host (struct) <a href="#/?id=host-struct">(Go to definition)</a></p>
-
-
-<table class="field-table">
-<tr>
-<td><code>runtime</code></td>
-<td><code class="typename"><span class="type">Runtime</span></code></td>
-</tr>
-<tr>
-<td><code>wrapper</code></td>
-<td><code class="typename"><span class="type">Wrapper</span></code></td>
-</tr>
-<tr>
-<td><code>remoteLaunchName</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-</table>
-
-</div>
-
-### Wrapper (struct)
-
-
-
-<p>
-<span class="header">Fields</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>beforeTarget</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-<td><p>wrapper {HERE} game.exe &ndash;launch-editor</p>
-</td>
-</tr>
-<tr>
-<td><code>betweenTargetAndArgs</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-<td><p>wrapper game.exe {HERE} &ndash;launch-editor</p>
-</td>
-</tr>
-<tr>
-<td><code>afterArgs</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-<td><p>wrapper game.exe &ndash;launch-editor {HERE}</p>
-</td>
-</tr>
-<tr>
-<td><code>wrapperBinary</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p>full path to the wrapper, like &ldquo;wine&rdquo;</p>
-</td>
-</tr>
-<tr>
-<td><code>env</code></td>
-<td><code class="typename"><span class="type builtin-type">{ [key: string]: string }</span></code></td>
-<td><p>additional environment variables</p>
-</td>
-</tr>
-<tr>
-<td><code>needRelativeTarget</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-<td><p>When this is true, the wrapper can&rsquo;t function like this:</p>
-
-<p>$ wine /path/to/game.exe</p>
-
-<p>It needs to function like this:</p>
-
-<p>$ cd /path/to
-$ wine game.exe</p>
-
-<p>This is at least true for wine, which cannot find required DLLs
-otherwise. This might be true for other wrappers, so it&rsquo;s an option here.</p>
-</td>
-</tr>
-</table>
-
-
-<div id="Wrapper__TypeHint" class="tip-content">
-<p>Wrapper (struct) <a href="#/?id=wrapper-struct">(Go to definition)</a></p>
-
-
-<table class="field-table">
-<tr>
-<td><code>beforeTarget</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-</tr>
-<tr>
-<td><code>betweenTargetAndArgs</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-</tr>
-<tr>
-<td><code>afterArgs</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-</tr>
-<tr>
-<td><code>wrapperBinary</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-<tr>
-<td><code>env</code></td>
-<td><code class="typename"><span class="type builtin-type">{ [key: string]: string }</span></code></td>
-</tr>
-<tr>
-<td><code>needRelativeTarget</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
 </tr>
 </table>

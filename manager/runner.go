@@ -10,6 +10,8 @@ import (
 // A Runner lets this machine run executables built for another platform,
 // the way wine runs windows ones.
 type Runner struct {
+	// identifies it to clients, like "wine"
+	Name string
 	// the platform whose executables it runs
 	Platform ox.Platform
 	// whether it runs 64-bit executables, it runs 32-bit ones either way
@@ -46,6 +48,7 @@ func FindRunners(consumer *state.Consumer) []Runner {
 	consumer.Debugf("Found wine at: (%s)", winePath)
 	return []Runner{
 		{
+			Name:     "wine",
 			Platform: ox.PlatformWindows,
 			Is64:     machine.Is64,
 			Wrapper: Wrapper{

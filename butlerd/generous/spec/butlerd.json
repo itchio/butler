@@ -4515,13 +4515,45 @@
         },
         {
           "name": "host",
-          "doc": "Host this launch target was found for",
-          "type": "Host"
+          "doc": "Deprecated. The runtime the target is run as: its first runner's\nwhen it has runners, otherwise the machine's. Clients should tell\nhow a target runs from runners, and what it is from the strategy's\ncandidate.",
+          "type": "LaunchHost"
+        },
+        {
+          "name": "runners",
+          "doc": "What can run this target when the machine doesn't run it itself,\npreferred first. Empty when the machine runs it.",
+          "type": "LaunchRunner[]"
         },
         {
           "name": "strategy",
           "doc": "Detailed launch strategy",
           "type": "StrategyResult"
+        }
+      ]
+    },
+    {
+      "name": "LaunchHost",
+      "doc": "",
+      "fields": [
+        {
+          "name": "runtime",
+          "doc": "os + arch, e.g. windows-i386, linux-amd64",
+          "type": "Runtime"
+        }
+      ]
+    },
+    {
+      "name": "LaunchRunner",
+      "doc": "Something that runs executables built for another platform, like wine\nruns windows ones.",
+      "fields": [
+        {
+          "name": "name",
+          "doc": "Identifies the runner, for example \"wine\"",
+          "type": "string"
+        },
+        {
+          "name": "platform",
+          "doc": "The platform whose executables it runs",
+          "type": "Platform"
         }
       ]
     },
@@ -7136,65 +7168,6 @@
         {
           "name": "didCancel",
           "doc": "",
-          "type": "boolean"
-        }
-      ]
-    },
-    {
-      "name": "Host",
-      "doc": "",
-      "fields": [
-        {
-          "name": "runtime",
-          "doc": "os + arch, e.g. windows-i386, linux-amd64",
-          "type": "Runtime"
-        },
-        {
-          "name": "wrapper",
-          "doc": "wrapper tool (wine, etc.) that butler can launch itself",
-          "type": "Wrapper",
-          "optional": true
-        },
-        {
-          "name": "remoteLaunchName",
-          "doc": "",
-          "type": "string",
-          "optional": true
-        }
-      ]
-    },
-    {
-      "name": "Wrapper",
-      "doc": "",
-      "fields": [
-        {
-          "name": "beforeTarget",
-          "doc": "wrapper {HERE} game.exe --launch-editor",
-          "type": "string[]"
-        },
-        {
-          "name": "betweenTargetAndArgs",
-          "doc": "wrapper game.exe {HERE} --launch-editor",
-          "type": "string[]"
-        },
-        {
-          "name": "afterArgs",
-          "doc": "wrapper game.exe --launch-editor {HERE}",
-          "type": "string[]"
-        },
-        {
-          "name": "wrapperBinary",
-          "doc": "full path to the wrapper, like \"wine\"",
-          "type": "string"
-        },
-        {
-          "name": "env",
-          "doc": "additional environment variables",
-          "type": "{ [key: string]: string }"
-        },
-        {
-          "name": "needRelativeTarget",
-          "doc": "When this is true, the wrapper can't function like this:\n\n$ wine /path/to/game.exe\n\nIt needs to function like this:\n\n$ cd /path/to\n$ wine game.exe\n\nThis is at least true for wine, which cannot find required DLLs\notherwise. This might be true for other wrappers, so it's an option here.",
           "type": "boolean"
         }
       ]

@@ -199,7 +199,7 @@ func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTarget
 
 	browse := func(name, icon string) *butlerd.LaunchTarget {
 		return &butlerd.LaunchTarget{
-			Host: manager.Host{Runtime: info.runtime},
+			Host: butlerd.LaunchHost{Runtime: info.runtime},
 			Action: &manifest.Action{
 				Name: name,
 				Icon: icon,
@@ -249,19 +249,55 @@ type machine struct {
 	runners []manager.Runner
 }
 
-// hostFor returns how something runs here: on the computer itself, or
-// for an executable of another platform, through a runner. A nil platform
-// is anything that isn't tied to one.
-func (m machine) hostFor(platform *ox.Platform) (manager.Host, bool) {
-	if platform == nil || *platform == m.runtime.Platform {
-		return manager.Host{Runtime: m.runtime}, true
+// placement is how a target runs here: on the computer itself, or through
+// one of its runners.
+type placement struct {
+	// preferred first, none when the computer runs the target itself
+	runners []manager.Runner
+	// what the target is run as, the first runner's when there is one
+	runtime ox.Runtime
+}
+
+func (p placement) applyTo(target *butlerd.LaunchTarget) {
+	target.Host = butlerd.LaunchHost{Runtime: p.runtime}
+	target.Runners = nil
+	for _, runner := range p.runners {
+		target.Runners = append(target.Runners, butlerd.LaunchRunner{Name: runner.Name, Platform: runner.Platform})
 	}
-	for _, runner := range m.runners {
-		if runner.Platform == *platform {
-			return runner.Host(), true
+}
+
+// hostForTarget is what the launchers need to run a target: the wrapper
+// of its first runner, if it has any.
+func hostForTarget(target *butlerd.LaunchTarget, runners []manager.Runner) (manager.Host, error) {
+	if len(target.Runners) == 0 {
+		return manager.Host{Runtime: target.Host.Runtime}, nil
+	}
+	name := target.Runners[0].Name
+	for _, runner := range runners {
+		if runner.Name == name {
+			return runner.Host(), nil
 		}
 	}
-	return manager.Host{}, false
+	return manager.Host{}, errors.Errorf("launch target needs runner (%s), which was not found", name)
+}
+
+// placementFor returns how something runs here: on the computer itself,
+// or for an executable of another platform, through a runner. A nil
+// platform is anything that isn't tied to one.
+func (m machine) placementFor(platform *ox.Platform) (placement, bool) {
+	if platform == nil || *platform == m.runtime.Platform {
+		return placement{runtime: m.runtime}, true
+	}
+	var runners []manager.Runner
+	for _, runner := range m.runners {
+		if runner.Platform == *platform {
+			runners = append(runners, runner)
+		}
+	}
+	if len(runners) == 0 {
+		return placement{}, false
+	}
+	return placement{runners: runners, runtime: runners[0].Host().Runtime}, true
 }
 
 // resolveTargets lists the ways to launch what is in the install folder:
@@ -340,12 +376,13 @@ func resolveTargets(rc *butlerd.RequestContext,
 	for _, candidate := range filtered.Candidates {
 		if dash.MatchesRuntime(candidate, runtimes) {
 			target := RuntimeLaunchTarget(info.installFolder, candidate)
-			target.Host, _ = m.hostFor(nil)
+			here, _ := m.placementFor(nil)
+			here.applyTo(target)
 			targets = append(targets, target)
 			continue
 		}
 
-		host, ok := m.hostFor(flavorToPlatform(candidate.Flavor))
+		where, ok := m.placementFor(flavorToPlatform(candidate.Flavor))
 		if !ok {
 			consumer.Warnf("Nothing here runs (%s), skipping", candidate.Path)
 			continue
@@ -354,7 +391,7 @@ func resolveTargets(rc *butlerd.RequestContext,
 		if err != nil {
 			return nil, err
 		}
-		target.Host = host
+		where.applyTo(target)
 		// candidates that can't be launched fall back to opening their
 		// folder, which is only worth offering once
 		if target.Strategy.Strategy == butlerd.LaunchStrategyShell && opensFolder(targets, target.Strategy.FullTargetPath) {
@@ -376,12 +413,12 @@ func resolveAction(ctx context.Context,
 	action manifest.Action,
 	runtimes []dash.Flavor,
 ) (*butlerd.LaunchTarget, error) {
-	finish := func(target *butlerd.LaunchTarget, host manager.Host) *butlerd.LaunchTarget {
-		target.Host = host
+	finish := func(target *butlerd.LaunchTarget, where placement) *butlerd.LaunchTarget {
+		where.applyTo(target)
 		if action.Platform == "" {
-			target.Action.Platform = host.Runtime.Platform
+			target.Action.Platform = where.runtime.Platform
 		}
-		if host.Wrapper == nil {
+		if len(where.runners) == 0 {
 			target = runtimeTargetForAction(ctx, consumer, target, runtimes)
 		}
 		return target
@@ -426,11 +463,11 @@ func resolveAction(ctx context.Context,
 			if execPlatform := flavorToPlatform(candidate.Flavor); execPlatform != nil {
 				// an executable runs wherever its platform does, whatever
 				// the manifest says
-				host, ok := m.hostFor(execPlatform)
+				where, ok := m.placementFor(execPlatform)
 				if !ok {
 					continue
 				}
-				return finish(target, host), nil
+				return finish(target, where), nil
 			}
 		}
 
@@ -440,8 +477,8 @@ func resolveAction(ctx context.Context,
 		if target.Strategy.Strategy != butlerd.LaunchStrategyShell {
 			// a script, jar, payload, page or link is the computer's to
 			// run, and nothing a runner would find replaces it
-			host, _ := m.hostFor(nil)
-			return finish(target, host), nil
+			where, _ := m.placementFor(nil)
+			return finish(target, where), nil
 		}
 		// off macOS an app bundle is a folder, not something to offer
 		foreignBundle := m.runtime.Platform != ox.PlatformOSX &&
@@ -452,8 +489,8 @@ func resolveAction(ctx context.Context,
 	}
 
 	if opened != nil {
-		host, _ := m.hostFor(nil)
-		return finish(opened, host), nil
+		where, _ := m.placementFor(nil)
+		return finish(opened, where), nil
 	}
 	// an action for another platform may name a file this build lacks
 	if resolved || !forMachine {
