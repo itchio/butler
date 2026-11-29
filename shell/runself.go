@@ -138,9 +138,8 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 
 func fetchWindowsButler(ctx context.Context, params RunSelfParams, info *launchInfo) error {
 	consumer := params.Consumer
-	consumer.Debugf("Fetching butler for windows...")
 
-	osarch := "windows-386"
+	osarch := "windows-amd64"
 	channel := osarch
 
 	version := buildinfo.Version
@@ -153,11 +152,42 @@ func fetchWindowsButler(ctx context.Context, params RunSelfParams, info *launchI
 		// should only happen in development
 		version = "LATEST"
 	}
-	consumer.Debugf("Channel: (%s)", channel)
-	consumer.Debugf("Version: (%s)", version)
 
-	installFolder := filepath.Join(params.PrereqsDir, osarch, "butler", version)
-	consumer.Debugf("Will install to: (%s)", installFolder)
+	butlerDir := filepath.Join(params.PrereqsDir, osarch, "butler")
+
+	if version != "LATEST" {
+		installFolder := filepath.Join(butlerDir, version)
+		selfPath := filepath.Join(installFolder, "butler.exe")
+		if _, err := os.Stat(selfPath); err == nil {
+			consumer.Debugf("Using butler for windows from (%s)", installFolder)
+			info.SelfPath = selfPath
+			return nil
+		}
+
+		err := downloadWindowsButler(ctx, consumer, channel, version, installFolder)
+		if err == nil {
+			info.SelfPath = selfPath
+			return nil
+		}
+		if buildinfo.Version != "head" {
+			return err
+		}
+		// a build made from a commit that was never published
+		consumer.Warnf("No butler for windows at version (%s), using the latest one: %v", version, err)
+	}
+
+	installFolder := filepath.Join(butlerDir, "LATEST")
+	if err := downloadWindowsButler(ctx, consumer, channel, "LATEST", installFolder); err != nil {
+		return err
+	}
+	info.SelfPath = filepath.Join(installFolder, "butler.exe")
+	return nil
+}
+
+// downloadWindowsButler extracts a butler for windows into installFolder,
+// which only exists once the whole archive is in it.
+func downloadWindowsButler(ctx context.Context, consumer *state.Consumer, channel string, version string, installFolder string) error {
+	consumer.Debugf("Fetching butler for windows, channel (%s), version (%s)", channel, version)
 	url := fmt.Sprintf("https://broth.itch.zone/butler/%s/%s/archive/default", channel, version)
 
 	f, err := eos.Open(ctx, url, option.WithConsumer(consumer))
@@ -171,8 +201,14 @@ func fetchWindowsButler(ctx context.Context, params RunSelfParams, info *launchI
 		return err
 	}
 
+	stagingFolder := installFolder + ".part"
+	if err := os.RemoveAll(stagingFolder); err != nil {
+		return err
+	}
+	defer os.RemoveAll(stagingFolder)
+
 	sink := &savior.FolderSink{
-		Directory: installFolder,
+		Directory: stagingFolder,
 		Consumer:  consumer,
 	}
 
@@ -185,10 +221,14 @@ func fetchWindowsButler(ctx context.Context, params RunSelfParams, info *launchI
 	if err != nil {
 		return err
 	}
-	consumer.Debugf("Done installing")
 
-	info.SelfPath = filepath.Join(installFolder, "butler.exe")
-
+	if err := os.RemoveAll(installFolder); err != nil {
+		return err
+	}
+	if err := os.Rename(stagingFolder, installFolder); err != nil {
+		return err
+	}
+	consumer.Debugf("Installed butler for windows to (%s)", installFolder)
 	return nil
 }
 
