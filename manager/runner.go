@@ -12,7 +12,9 @@ import (
 type Runner struct {
 	// the platform whose executables it runs
 	Platform ox.Platform
-	Wrapper  Wrapper
+	// whether it runs 64-bit executables, it runs 32-bit ones either way
+	Is64    bool
+	Wrapper Wrapper
 }
 
 // Host describes what the runner provides, as launch targets carry it.
@@ -21,8 +23,7 @@ func (r Runner) Host() Host {
 	return Host{
 		Runtime: ox.Runtime{
 			Platform: r.Platform,
-			// wine runs 32 and 64-bit windows executables alike
-			Is64: false,
+			Is64:     r.Is64,
 		},
 		Wrapper: &wrapper,
 	}
@@ -30,7 +31,8 @@ func (r Runner) Host() Host {
 
 // FindRunners looks for the runners installed on this machine.
 func FindRunners(consumer *state.Consumer) []Runner {
-	if ox.CurrentRuntime().Platform == ox.PlatformWindows {
+	machine := ox.CurrentRuntime()
+	if machine.Platform == ox.PlatformWindows {
 		return nil
 	}
 
@@ -45,6 +47,7 @@ func FindRunners(consumer *state.Consumer) []Runner {
 	return []Runner{
 		{
 			Platform: ox.PlatformWindows,
+			Is64:     machine.Is64,
 			Wrapper: Wrapper{
 				WrapperBinary:      winePath,
 				NeedRelativeTarget: true,
