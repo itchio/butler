@@ -63,7 +63,7 @@ func (h *handler) InstallPrereqs(tsc *TaskStateConsumer, plan *PrereqPlan) error
 	res, err := shell.RunSelf(h.rc().Ctx, shell.RunSelfParams{
 		Consumer:   consumer,
 		Args:       args,
-		Host:       h.host(),
+		Runner:     h.params.Runner,
 		PrereqsDir: h.prereqsDir(),
 		OnResult: func(value shell.Any) {
 			switch value["type"] {

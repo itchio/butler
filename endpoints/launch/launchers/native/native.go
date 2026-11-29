@@ -13,6 +13,7 @@ import (
 
 	"github.com/itchio/headway/state"
 	"github.com/itchio/httpkit/neterr"
+	"github.com/itchio/ox"
 
 	"github.com/itchio/pelican"
 
@@ -20,6 +21,7 @@ import (
 
 	"github.com/itchio/butler/butlerd/messages"
 	"github.com/itchio/butler/filtering"
+	"github.com/itchio/butler/manager"
 	"github.com/itchio/butler/mansion"
 	"github.com/itchio/butler/shell"
 
@@ -131,24 +133,12 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 	fullTargetPath := params.FullTargetPath
 	args := params.Args
 
-	if params.Host.Wrapper != nil {
-		wr := params.Host.Wrapper
-
-		// TODO: DRY (see runself)
-		var wrapperArgs []string
-		wrapperArgs = append(wrapperArgs, wr.BeforeTarget...)
-		if wr.NeedRelativeTarget {
-			cwd = filepath.Dir(fullTargetPath)
-			relativeTarget := filepath.Base(fullTargetPath)
-			wrapperArgs = append(wrapperArgs, relativeTarget)
-		} else {
-			wrapperArgs = append(wrapperArgs, fullTargetPath)
+	if params.Runner != nil {
+		var dir string
+		fullTargetPath, args, dir = params.Runner.Command(fullTargetPath, args)
+		if dir != "" {
+			cwd = dir
 		}
-		wrapperArgs = append(wrapperArgs, wr.BetweenTargetAndArgs...)
-		wrapperArgs = append(wrapperArgs, args...)
-		wrapperArgs = append(wrapperArgs, wr.AfterArgs...)
-		args = wrapperArgs
-		fullTargetPath = wr.WrapperBinary
 	}
 	name := params.FullTargetPath
 
@@ -246,7 +236,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 
 		TempDir:       tempDir,
 		InstallFolder: params.InstallFolder,
-		Runtime:       params.Host.Runtime,
+		Runtime:       manager.RunsAs(params.Runner),
 
 		AttachParams:     l.AttachParams(params),
 		FirejailParams:   l.FirejailParams(params),
@@ -356,7 +346,7 @@ func (l *Launcher) FirejailParams(params launch.LauncherParams) runner.FirejailP
 	}
 
 	// Fall back to prereqs-installed firejail
-	name := fmt.Sprintf("firejail-%s", params.Host.Runtime.Arch())
+	name := fmt.Sprintf("firejail-%s", ox.CurrentRuntime().Arch())
 	binaryPath := filepath.Join(params.PrereqsDir, name, "firejail")
 	return runner.FirejailParams{BinaryPath: binaryPath}
 }
@@ -392,7 +382,7 @@ func (l *Launcher) FujiParams(params launch.LauncherParams) runner.FujiParams {
 			consumer.Infof("Proceeding with sandbox setup...")
 
 			res, err := shell.RunSelf(params.Ctx, shell.RunSelfParams{
-				Host:       params.Host,
+				Runner:     params.Runner,
 				Consumer:   consumer,
 				PrereqsDir: params.PrereqsDir,
 				Args: []string{

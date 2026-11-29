@@ -10,6 +10,7 @@ import (
 
 	"github.com/itchio/butler/cmd/prereqs"
 	"github.com/itchio/butler/endpoints/launch"
+	"github.com/itchio/butler/manager"
 	"github.com/itchio/butler/redist"
 	"github.com/itchio/ox"
 
@@ -21,7 +22,7 @@ import (
 )
 
 func handleAutoPrereqs(params launch.LauncherParams, h prereqs.Handler) ([]string, error) {
-	switch params.Host.Runtime.Platform {
+	switch manager.RunsAs(params.Runner).Platform {
 	case ox.PlatformWindows:
 		return handleAutoPrereqsWindows(params, h)
 	default:

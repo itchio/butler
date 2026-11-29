@@ -18,7 +18,7 @@ func handlePrereqs(params launch.LauncherParams) error {
 	ph, err := prereqs.NewHandler(prereqs.Params{
 		RequestContext: params.RequestContext,
 		APIKey:         params.Access.APIKey,
-		Host:           params.Host,
+		Runner:         params.Runner,
 		Consumer:       params.RequestContext.Consumer,
 		PrereqsDir:     params.PrereqsDir,
 		Force:          params.ForcePrereqs,
@@ -57,7 +57,8 @@ func handlePrereqs(params launch.LauncherParams) error {
 
 	// append built-in params if we need some
 	{
-		runtime := params.Host.Runtime
+		// the sandbox is this machine's, whatever the target is run as
+		runtime := ox.CurrentRuntime()
 		if runtime.Platform == ox.PlatformLinux && params.Sandbox {
 			if _, err := exec.LookPath("bwrap"); err != nil {
 				// bubblewrap not available, ensure firejail is present

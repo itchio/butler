@@ -60,7 +60,8 @@ type LauncherParams struct {
 	ForcePrereqs  bool
 	Access        *operate.GameAccess
 	InstallFolder string
-	Host          manager.Host
+	// the runner the target goes through, nil when this machine runs it
+	Runner *manager.Runner
 
 	SessionStarted func()
 }

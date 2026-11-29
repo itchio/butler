@@ -22,7 +22,7 @@ func (h *handler) FilterPrereqs(names []string) ([]string, error) {
 		}
 
 		if !RedistHasPlatform(entry, h.platform()) {
-			consumer.Warnf("Prereq (%s) is not relevant on (%s), skipping...", name, h.host())
+			consumer.Warnf("Prereq (%s) is not relevant on (%s), skipping...", name, h.runtime())
 			continue
 		}
 		result = append(result, name)

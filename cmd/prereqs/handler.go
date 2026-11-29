@@ -39,10 +39,11 @@ var _ Handler = (*handler)(nil)
 type Params struct {
 	RequestContext *butlerd.RequestContext
 	APIKey         string
-	Host           manager.Host
-	Consumer       *state.Consumer
-	PrereqsDir     string
-	Force          bool
+	// set when the prereqs are for what a runner runs, not this machine
+	Runner     *manager.Runner
+	Consumer   *state.Consumer
+	PrereqsDir string
+	Force      bool
 }
 
 type handler struct {
@@ -77,12 +78,8 @@ func (h *handler) consumer() *state.Consumer {
 	return h.params.Consumer
 }
 
-func (h *handler) host() manager.Host {
-	return h.params.Host
-}
-
 func (h *handler) runtime() ox.Runtime {
-	return h.host().Runtime
+	return manager.RunsAs(h.params.Runner)
 }
 
 func (h *handler) platform() ox.Platform {

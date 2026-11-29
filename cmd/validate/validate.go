@@ -96,9 +96,7 @@ func Validate(ctx context.Context, consumer *state.Consumer) error {
 	if *args.arch != "" {
 		runtime.Is64 = (*args.arch == string(dash.ArchAmd64))
 	}
-	host := manager.Host{Runtime: runtime}
-
-	consumer.Infof("For host %v (use --platform and --arch to simulate others)", host)
+	consumer.Infof("For %v (use --platform and --arch to simulate others)", runtime)
 	consumer.Infof("")
 
 	if !hasDir {
@@ -243,7 +241,7 @@ func Validate(ctx context.Context, consumer *state.Consumer) error {
 				consumer.Infof("    Passes arguments: %s", strings.Join(action.Args, " ::: "))
 			}
 			if hasDir {
-				target, err := launch.ActionToLaunchTarget(ctx, consumer, host.Runtime.Platform, dir, action)
+				target, err := launch.ActionToLaunchTarget(ctx, consumer, runtime.Platform, dir, action)
 				if err != nil {
 					showError("%s", err.Error())
 				} else {

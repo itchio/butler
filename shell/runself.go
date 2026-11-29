@@ -37,8 +37,8 @@ type OnResultFunc func(res Any)
 type RunSelfParams struct {
 	Consumer *state.Consumer
 
-	// Host to use to run self, may be non-native
-	Host manager.Host
+	// Set to run a butler built for the runner's platform through it
+	Runner *manager.Runner
 
 	// Required when we need to grab a non-native butler to run
 	PrereqsDir string
@@ -53,12 +53,7 @@ type launchInfo struct {
 }
 
 func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) {
-	err := params.Host.Validate()
-	if err != nil {
-		return nil, err
-	}
-
-	if !params.Host.Runtime.Equals(ox.CurrentRuntime()) && params.PrereqsDir == "" {
+	if params.Runner != nil && params.PrereqsDir == "" {
 		return nil, errors.New("RunSelf: PrereqsDir is required to run a non-native butler")
 	}
 
@@ -75,15 +70,15 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 		}
 	}
 
-	if !params.Host.Runtime.Equals(ox.CurrentRuntime()) {
-		switch params.Host.Runtime.Platform {
+	if params.Runner != nil {
+		switch params.Runner.Platform {
 		case ox.PlatformWindows:
 			err := fetchWindowsButler(ctx, params, &info)
 			if err != nil {
 				return nil, err
 			}
 		default:
-			return nil, errors.Errorf("Don't know how to run self on non-native host %s", params.Host)
+			return nil, errors.Errorf("Don't know how to run self for platform (%s)", params.Runner.Platform)
 		}
 	}
 
@@ -91,29 +86,15 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 	args := params.Args
 
 	consumer.Infof("→ Invoking self (%s)", info.SelfPath)
-	consumer.Infof("  on host %s", params.Host)
+	if params.Runner != nil {
+		consumer.Infof("  through %s", params.Runner.Name)
+	}
 	consumer.Infof("  butler ::: %s", strings.Join(args, " ::: "))
 
 	args = append([]string{"--json"}, args...)
 
-	if params.Host.Wrapper != nil {
-		wr := params.Host.Wrapper
-
-		// TODO: DRY (see launchers/native)
-		var wrapperArgs []string
-		wrapperArgs = append(wrapperArgs, wr.BeforeTarget...)
-		if wr.NeedRelativeTarget {
-			info.WorkingDir = filepath.Dir(info.SelfPath)
-			relativeTarget := filepath.Base(info.SelfPath)
-			wrapperArgs = append(wrapperArgs, relativeTarget)
-		} else {
-			wrapperArgs = append(wrapperArgs, info.SelfPath)
-		}
-		wrapperArgs = append(wrapperArgs, wr.BetweenTargetAndArgs...)
-		wrapperArgs = append(wrapperArgs, args...)
-		wrapperArgs = append(wrapperArgs, wr.AfterArgs...)
-		args = wrapperArgs
-		info.SelfPath = wr.WrapperBinary
+	if params.Runner != nil {
+		info.SelfPath, args, info.WorkingDir = params.Runner.Command(info.SelfPath, args)
 	}
 
 	res := &RunSelfResult{
@@ -130,7 +111,7 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 	consumer.Debugf("Final dir: (%s)", cmd.Dir)
 	consumer.Debugf("Final info was: %#v", info)
 
-	err = cmd.Run()
+	err := cmd.Run()
 	if len(res.Errors) > 0 {
 		return nil, errors.New(res.Errors[0])
 	}

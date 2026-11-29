@@ -266,19 +266,19 @@ func (p placement) applyTo(target *butlerd.LaunchTarget) {
 	}
 }
 
-// hostForTarget is what the launchers need to run a target: the wrapper
-// of its first runner, if it has any.
-func hostForTarget(target *butlerd.LaunchTarget, runners []manager.Runner) (manager.Host, error) {
+// runnerForTarget finds the runner a target is launched through, its
+// first one. It is nil for a target the machine runs itself.
+func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner) (*manager.Runner, error) {
 	if len(target.Runners) == 0 {
-		return manager.Host{Runtime: target.Host.Runtime}, nil
+		return nil, nil
 	}
 	name := target.Runners[0].Name
 	for _, runner := range runners {
 		if runner.Name == name {
-			return runner.Host(), nil
+			return &runner, nil
 		}
 	}
-	return manager.Host{}, errors.Errorf("launch target needs runner (%s), which was not found", name)
+	return nil, errors.Errorf("launch target needs runner (%s), which was not found", name)
 }
 
 // placementFor returns how something runs here: on the computer itself,
@@ -297,7 +297,7 @@ func (m machine) placementFor(platform *ox.Platform) (placement, bool) {
 	if len(runners) == 0 {
 		return placement{}, false
 	}
-	return placement{runners: runners, runtime: runners[0].Host().Runtime}, true
+	return placement{runners: runners, runtime: runners[0].Runtime()}, true
 }
 
 // resolveTargets lists the ways to launch what is in the install folder:
