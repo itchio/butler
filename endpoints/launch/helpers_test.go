@@ -413,7 +413,8 @@ func TestResolveTargets_ActionForAnotherPlatform(t *testing.T) {
 }
 
 func TestResolveTargets_ExtAction(t *testing.T) {
-	t.Parallel()
+	// not parallel: spellbook reads through a shared buffer, so two tests
+	// sniffing real binaries at once trip the race detector
 
 	exe, err := os.ReadFile(filepath.Join("testdata", "windows-executable.bin"))
 	if err != nil {

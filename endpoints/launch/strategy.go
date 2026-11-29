@@ -243,6 +243,7 @@ func IsElevatedWindowsInstaller(consumer *state.Consumer, candidate *dash.Candid
 		consumer.Warnf("While opening candidate for pelican probe: %v", err)
 		return false
 	}
+	defer f.Close()
 
 	peInfo, err := pelican.Probe(f, pelican.ProbeParams{
 		Consumer: memConsumer,
