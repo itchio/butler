@@ -8199,8 +8199,8 @@ is listed in its place.</p>
 <tr>
 <td><code>targets</code></td>
 <td><code class="typename"><span class="type" data-tip-selector="#LaunchTarget__TypeHint">LaunchTarget</span>[]</code></td>
-<td><p>All launch targets found for the cave, in host preference order
-(targets for the native host come first)</p>
+<td><p>All launch targets found for the cave. Manifest actions are listed
+in manifest order.</p>
 </td>
 </tr>
 </table>
@@ -8322,7 +8322,7 @@ commandTemplate setting applies.</p>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 <td><p><span class="tag">Optional</span> Launch target to use, skipping the target picker. Matched against
 manifest action names first, then against target paths (relative to
-the install folder); the first match in host preference order wins.
+the install folder); the first match wins.
 Takes precedence over the launchTarget cave setting. If it matches
 no target, the launch fails with CodeLaunchTargetNotFound.</p>
 </td>

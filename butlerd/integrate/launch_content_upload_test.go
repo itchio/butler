@@ -58,6 +58,7 @@ func Test_LaunchContentUpload(t *testing.T) {
 	must(err)
 	require.Len(t, plainRes.Targets, 1)
 	assert.EqualValues(butlerd.LaunchStrategyShell, plainRes.Targets[0].Strategy.Strategy)
+	assert.EqualValues("Open folder", plainRes.Targets[0].Action.Name)
 
 	targetsRes, err := messages.LaunchGetTargets.TestCall(rc, butlerd.LaunchGetTargetsParams{
 		CaveID:   queueRes.CaveID,

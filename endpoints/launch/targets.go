@@ -66,8 +66,7 @@ func settingsLaunchTarget(rc *butlerd.RequestContext, cave *models.Cave) string 
 
 // findTarget matches a preferred target against action names first,
 // then against action paths (slash-normalized, relative to the install
-// folder). Targets are in host preference order, so the first match is
-// the one for the most preferred host. Returns nil when nothing matches.
+// folder). The first match wins. Returns nil when nothing matches.
 func findTarget(targets []*butlerd.LaunchTarget, preferred string) *butlerd.LaunchTarget {
 	for _, t := range targets {
 		if t.Action != nil && t.Action.Name == preferred {

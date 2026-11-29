@@ -2879,7 +2879,7 @@
         "fields": [
           {
             "name": "targets",
-            "doc": "All launch targets found for the cave, in host preference order\n(targets for the native host come first)",
+            "doc": "All launch targets found for the cave. Manifest actions are listed\nin manifest order.",
             "type": "LaunchTarget[]"
           }
         ]
@@ -2928,7 +2928,7 @@
           },
           {
             "name": "target",
-            "doc": "Launch target to use, skipping the target picker. Matched against\nmanifest action names first, then against target paths (relative to\nthe install folder); the first match in host preference order wins.\nTakes precedence over the launchTarget cave setting. If it matches\nno target, the launch fails with CodeLaunchTargetNotFound.",
+            "doc": "Launch target to use, skipping the target picker. Matched against\nmanifest action names first, then against target paths (relative to\nthe install folder); the first match wins.\nTakes precedence over the launchTarget cave setting. If it matches\nno target, the launch fails with CodeLaunchTargetNotFound.",
             "type": "string",
             "optional": true
           },
@@ -6370,7 +6370,7 @@
       "fields": [
         {
           "name": "targets",
-          "doc": "All launch targets found for the cave, in host preference order\n(targets for the native host come first)",
+          "doc": "All launch targets found for the cave. Manifest actions are listed\nin manifest order.",
           "type": "LaunchTarget[]"
         }
       ]

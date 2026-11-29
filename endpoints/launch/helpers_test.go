@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,18 +18,23 @@ import (
 	"github.com/itchio/ox"
 )
 
-func TestGetTargetsForHost_NativeAllManifestActionsFail(t *testing.T) {
+func linuxWithWine() (ox.Runtime, []manager.Host) {
+	native := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
+	return native, []manager.Host{
+		{Runtime: native},
+		{
+			Runtime: ox.Runtime{Platform: ox.PlatformWindows},
+			Wrapper: &manager.Wrapper{WrapperBinary: "wine"},
+		},
+	}
+}
+
+func TestResolveTargets_AllManifestActionsFail(t *testing.T) {
 	t.Parallel()
 
-	installFolder := t.TempDir()
-	runtime := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
-
+	runtime, hosts := linuxWithWine()
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
-	info := withInstallFolderInfo{
-		installFolder: installFolder,
-		runtime:       runtime,
-	}
-	host := manager.Host{Runtime: runtime}
+	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
 
 	appManifest := &manifest.Manifest{
 		Actions: manifest.Actions{
@@ -39,53 +45,100 @@ func TestGetTargetsForHost_NativeAllManifestActionsFail(t *testing.T) {
 		},
 	}
 
-	_, err := getTargetsForHost(rc, nil, appManifest, &dash.Verdict{}, info, host, nil, false)
+	_, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, hosts, nil, false)
 	if err == nil {
-		t.Fatalf("expected error when all native manifest actions fail")
+		t.Fatalf("expected error when all manifest actions fail")
 	}
-	if !strings.Contains(err.Error(), "failed to resolve 1/1 manifest actions for native host") {
-		t.Fatalf("expected native manifest failure error, got: %v", err)
+	if !strings.Contains(err.Error(), "failed to resolve 1/1 manifest actions") {
+		t.Fatalf("expected manifest failure error, got: %v", err)
 	}
 }
 
-func TestGetTargetsForHost_NonNativeAllManifestActionsFail(t *testing.T) {
+func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 	t.Parallel()
 
 	installFolder := t.TempDir()
-	nativeRuntime := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
-	wineRuntime := ox.Runtime{Platform: ox.PlatformWindows, Is64: false}
+	for name, contents := range map[string]string{
+		"index.html": "<p>hi</p>",
+		"game.bat":   "@echo off\r\n",
+	} {
+		if err := os.WriteFile(filepath.Join(installFolder, name), []byte(contents), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 
+	runtime, hosts := linuxWithWine()
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
-	info := withInstallFolderInfo{
-		installFolder: installFolder,
-		runtime:       nativeRuntime,
-	}
-	host := manager.Host{
-		Runtime: wineRuntime,
-		Wrapper: &manager.Wrapper{
-			WrapperBinary: "wine",
-		},
-	}
+	info := withInstallFolderInfo{installFolder: installFolder, runtime: runtime}
 
 	appManifest := &manifest.Manifest{
 		Actions: manifest.Actions{
-			{
-				Name: "Default",
-				Path: "Missing{{EXT}}",
-			},
+			{Name: "web", Path: "index.html"},
+			{Name: "play", Path: "game.bat"},
+			{Name: "configure", Path: "game.bat", Args: []string{"--config"}},
+			{Name: "site", Path: "https://itch.io"},
+			{Name: "folder", Path: "."},
 		},
 	}
 
-	targets, err := getTargetsForHost(rc, nil, appManifest, &dash.Verdict{}, info, host, nil, false)
-	if err != nil {
-		t.Fatalf("expected no error for non-native host when all manifest actions fail, got: %v", err)
+	describe := func(hosts []manager.Host) []string {
+		targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, hosts, nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var res []string
+		for _, target := range targets {
+			runner := "native"
+			if target.Host.Wrapper != nil {
+				runner = target.Host.Wrapper.WrapperBinary
+			}
+			res = append(res, target.Action.Name+" "+string(target.Strategy.Strategy)+" "+runner)
+		}
+		return res
 	}
-	if len(targets) != 0 {
-		t.Fatalf("expected no targets from empty fallback verdict, got %d", len(targets))
+
+	// what this machine opens itself is never also handed to wine, and
+	// actions on the same file stay apart
+	want := []string{"web html native", "play native wine", "configure native wine", "site url native", "folder shell native"}
+	if got := describe(hosts); !slices.Equal(got, want) {
+		t.Fatalf("with wine:\n got %v\nwant %v", got, want)
+	}
+
+	want = []string{"web html native", "site url native", "folder shell native"}
+	if got := describe(hosts[:1]); !slices.Equal(got, want) {
+		t.Fatalf("without wine:\n got %v\nwant %v", got, want)
 	}
 }
 
-func TestGetTargetsForHost_NativePartialManifestResolution(t *testing.T) {
+func TestResolveTargets_ScanAddsWrappedExecutables(t *testing.T) {
+	t.Parallel()
+
+	runtime, hosts := linuxWithWine()
+	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
+	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
+	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
+		{Path: "game.x86_64", Flavor: dash.FlavorNativeLinux, Arch: dash.ArchAmd64},
+		{Path: "game.exe", Flavor: dash.FlavorNativeWindows},
+	}}
+
+	targets, err := resolveTargets(rc, nil, verdict, info, hosts, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(targets) != 2 || targets[0].Host.Wrapper != nil || targets[1].Host.Wrapper == nil {
+		t.Fatalf("expected the native build, then the windows build under wine, got %+v", targets)
+	}
+
+	targets, err = resolveTargets(rc, nil, verdict, info, hosts[:1], nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(targets) != 1 || targets[0].Strategy.Candidate.Flavor != dash.FlavorNativeLinux {
+		t.Fatalf("expected only the native build without wine, got %+v", targets)
+	}
+}
+
+func TestResolveTargets_PartialManifestResolution(t *testing.T) {
 	t.Parallel()
 
 	installFolder := t.TempDir()
@@ -116,7 +169,7 @@ func TestGetTargetsForHost_NativePartialManifestResolution(t *testing.T) {
 		},
 	}
 
-	targets, err := getTargetsForHost(rc, nil, appManifest, &dash.Verdict{}, info, host, nil, false)
+	targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, []manager.Host{host}, nil, false)
 	if err != nil {
 		t.Fatalf("expected no error when at least one native action resolves, got: %v", err)
 	}
@@ -211,7 +264,7 @@ func TestResolveSandboxOptions(t *testing.T) {
 	}
 }
 
-func TestGetTargetsForHost_Runtimes(t *testing.T) {
+func TestResolveTargets_Runtimes(t *testing.T) {
 	t.Parallel()
 
 	installFolder := t.TempDir()
@@ -235,7 +288,7 @@ func TestGetTargetsForHost_Runtimes(t *testing.T) {
 	}
 
 	// no runtimes: the lone payload falls back to the shell strategy, as before
-	targets, err := getTargetsForHost(rc, nil, nil, verdict, info, host, nil, false)
+	targets, err := resolveTargets(rc, nil, verdict, info, []manager.Host{host}, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +297,7 @@ func TestGetTargetsForHost_Runtimes(t *testing.T) {
 	}
 
 	// a runtime for another system changes nothing
-	targets, err = getTargetsForHost(rc, nil, nil, verdict, info, host, []dash.Flavor{"rom:gba"}, false)
+	targets, err = resolveTargets(rc, nil, verdict, info, []manager.Host{host}, []dash.Flavor{"rom:gba"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +306,7 @@ func TestGetTargetsForHost_Runtimes(t *testing.T) {
 	}
 
 	for _, runtimes := range [][]dash.Flavor{{"rom:nes"}, {"rom"}} {
-		targets, err = getTargetsForHost(rc, nil, nil, verdict, info, host, runtimes, false)
+		targets, err = resolveTargets(rc, nil, verdict, info, []manager.Host{host}, runtimes, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -270,16 +323,6 @@ func TestGetTargetsForHost_Runtimes(t *testing.T) {
 		if s.Candidate == nil || s.Candidate.Flavor != dash.FlavorROM || s.Candidate.Engine.Details["system"] != "nes" {
 			t.Fatalf("runtimes %v: candidate lacks ROM system: %+v", runtimes, s.Candidate)
 		}
-	}
-
-	// a non-native host (wine, remote) does not get the client's runtimes
-	other := manager.Host{Runtime: ox.Runtime{Platform: ox.PlatformWindows, Is64: true}}
-	targets, err = getTargetsForHost(rc, nil, nil, verdict, info, other, []dash.Flavor{"rom"}, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(targets) != 1 || targets[0].Strategy.Strategy != butlerd.LaunchStrategyShell {
-		t.Fatalf("expected shell target for non-native host, got %+v", targets)
 	}
 }
 
@@ -317,7 +360,7 @@ func TestConfigure_DeepProbe(t *testing.T) {
 	}
 }
 
-func TestGetTargetsForHost_UnpackedAppImages(t *testing.T) {
+func TestResolveTargets_UnpackedAppImages(t *testing.T) {
 	t.Parallel()
 
 	runtime := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
@@ -334,12 +377,41 @@ func TestGetTargetsForHost_UnpackedAppImages(t *testing.T) {
 		unpacked bool
 		want     string
 	}{{false, "Game.AppImage"}, {true, "Game.AppImage.d/AppRun"}} {
-		targets, err := getTargetsForHost(rc, nil, nil, verdict, info, host, nil, tc.unpacked)
+		targets, err := resolveTargets(rc, nil, verdict, info, []manager.Host{host}, nil, tc.unpacked)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if len(targets) != 1 || targets[0].Strategy.FullTargetPath != filepath.Join(info.installFolder, tc.want) {
 			t.Fatalf("unpackedAppImages=%v: expected %s, got %+v", tc.unpacked, tc.want, targets)
+		}
+	}
+}
+
+func TestResolveTargets_ActionForAnotherPlatform(t *testing.T) {
+	t.Parallel()
+
+	runtime, hosts := linuxWithWine()
+	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
+	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
+	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
+		{Path: "game.x86_64", Flavor: dash.FlavorNativeLinux, Arch: dash.ArchAmd64},
+	}}
+
+	// a windows-only action naming a file this build does not ship is not
+	// a broken manifest: the folder is scanned as if it had none
+	appManifest := &manifest.Manifest{
+		Actions: manifest.Actions{
+			{Name: "config", Path: "config.exe", Platform: ox.PlatformWindows},
+		},
+	}
+
+	for _, hosts := range [][]manager.Host{hosts, hosts[:1]} {
+		targets, err := resolveTargets(rc, appManifest, verdict, info, hosts, nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(targets) != 1 || targets[0].Strategy.Candidate.Flavor != dash.FlavorNativeLinux {
+			t.Fatalf("expected the scanned linux build, got %+v", targets)
 		}
 	}
 }

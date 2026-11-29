@@ -3453,8 +3453,8 @@ func (p LaunchGetTargetsParams) Validate() error {
 }
 
 type LaunchGetTargetsResult struct {
-	// All launch targets found for the cave, in host preference order
-	// (targets for the native host come first)
+	// All launch targets found for the cave. Manifest actions are listed
+	// in manifest order.
 	Targets []*LaunchTarget `json:"targets"`
 }
 
@@ -3499,7 +3499,7 @@ type LaunchParams struct {
 
 	// Launch target to use, skipping the target picker. Matched against
 	// manifest action names first, then against target paths (relative to
-	// the install folder); the first match in host preference order wins.
+	// the install folder); the first match wins.
 	// Takes precedence over the launchTarget cave setting. If it matches
 	// no target, the launch fails with CodeLaunchTargetNotFound.
 	// @optional
