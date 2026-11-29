@@ -1,6 +1,7 @@
 package manager_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/itchio/headway/state"
@@ -384,4 +385,40 @@ func Test_NarrowDownUploads_Runner(t *testing.T) {
 	linuxAndWin32 := &itchio.Upload{Platforms: itchio.Platforms{Linux: "amd64", Windows: "386"}, Filename: "game-multi.zip", Type: "default"}
 	res = manager.NarrowDownUploads(consumer, game, []*itchio.Upload{linuxAndWin32, windows64}, linux64, wine)
 	assert.Equal(t, []*itchio.Upload{linuxAndWin32, windows64}, res.Uploads, "the runner's arch doesn't exclude a native upload")
+}
+
+func Test_NarrowDownUploads_Order(t *testing.T) {
+	consumer := makeTestConsumer(t)
+	game := &itchio.Game{Classification: itchio.GameClassificationGame}
+
+	linux64 := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
+	wine := []manager.Runner{{Platform: ox.PlatformWindows, Is64: true}}
+
+	linux := itchio.Platforms{Linux: "all"}
+	windows := itchio.Platforms{Windows: "all"}
+
+	// each upload loses to the one before it on a single preference
+	want := []*itchio.Upload{
+		{Filename: "linux.zip", Type: "default", Platforms: linux},
+		{Filename: "linux.rar", Type: "default", Platforms: linux},
+		{Filename: "linux.tar.gz", Type: "default", Platforms: linux},
+		{Filename: "linux-and-mac.zip", Type: "default", Platforms: itchio.Platforms{Linux: "all", OSX: "all"}},
+		{Filename: "web.zip", Type: "html"},
+		{Filename: "windows.zip", Type: "default", Platforms: windows},
+		{Filename: "linux-demo.zip", Type: "default", Platforms: linux, Demo: true},
+		{Filename: "soundtrack.zip", Type: "soundtrack"},
+	}
+
+	uploads := slices.Clone(want)
+	slices.Reverse(uploads)
+
+	res := manager.NarrowDownUploads(consumer, game, uploads, linux64, wine)
+	var got, wanted []string
+	for _, u := range res.Uploads {
+		got = append(got, u.Filename)
+	}
+	for _, u := range want {
+		wanted = append(wanted, u.Filename)
+	}
+	assert.Equal(t, wanted, got)
 }

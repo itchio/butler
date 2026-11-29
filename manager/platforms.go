@@ -18,36 +18,18 @@ func IsCompatible(p itchio.Platforms, rt ox.Runtime) bool {
 	return false
 }
 
-// ExclusivityScore returns a higher value the closest an
-// upload is to being *only for the runtime's platform*
-func ExclusivityScore(p itchio.Platforms, rt ox.Runtime) int64 {
-	var score int64 = 400
-
-	switch rt.Platform {
-	case ox.PlatformLinux:
-		if p.OSX != "" {
-			score -= 100
-		}
-		if p.Windows != "" {
-			score -= 100
-		}
-	case ox.PlatformOSX:
-		if p.Linux != "" {
-			score -= 100
-		}
-		if p.Windows != "" {
-			score -= 100
-		}
-	case ox.PlatformWindows:
-		if p.Linux != "" {
-			score -= 100
-		}
-		if p.OSX != "" {
-			score -= 100
-		}
-	default:
-		score = 0
+// OtherPlatforms counts the platforms an upload is for besides the
+// runtime's own.
+func OtherPlatforms(p itchio.Platforms, rt ox.Runtime) int {
+	count := 0
+	if p.Linux != "" && rt.Platform != ox.PlatformLinux {
+		count++
 	}
-
-	return score
+	if p.OSX != "" && rt.Platform != ox.PlatformOSX {
+		count++
+	}
+	if p.Windows != "" && rt.Platform != ox.PlatformWindows {
+		count++
+	}
+	return count
 }

@@ -2,7 +2,7 @@ package manager
 
 import (
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	itchio "github.com/itchio/go-itchio"
@@ -138,84 +138,70 @@ func (uf *uploadFilter) excludeWrongFormat(uploads []*itchio.Upload) []*itchio.U
 	return res
 }
 
-type scoredUpload struct {
-	score  int64
-	upload *itchio.Upload
-}
-
 var (
 	preferredFormatRegexp     = regexp.MustCompile(`\.(zip)$`)
 	usuallySourceFormatRegexp = regexp.MustCompile(`\.tar\.(gz|bz2|xz)$`)
 )
 
-func (uf *uploadFilter) scoreUpload(upload *itchio.Upload, index int) *scoredUpload {
-	filename := strings.ToLower(upload.Filename)
-	var score int64 = 500 - int64(index)
-
-	if preferredFormatRegexp.MatchString(filename) {
-		// Preferred formats
-		score += 100
-	} else if usuallySourceFormatRegexp.MatchString(filename) {
-		// Usually not what you want (usually set of sources on Linux)
-		score -= 100
-	}
-
-	// We prefer things we can launch
-	if upload.Type == "default" {
-		score += 400
-	}
-
-	// Demos are penalized (if we have access to non-demo files)
-	if upload.Demo {
-		score -= 500
-	}
-
-	score += ExclusivityScore(upload.Platforms, uf.runtime)
-
-	// what the machine runs itself comes before what needs a runner,
-	// however many other platforms it also lists
-	if upload.Type == "default" && !IsCompatible(upload.Platforms, uf.runtime) {
-		score -= 300
-	}
-
-	return &scoredUpload{
-		score:  score,
-		upload: upload,
+// uploadPreferences are what makes one upload a better pick than another,
+// most important first. Each returns a rank, lower is better; the first
+// one that tells two uploads apart decides, and uploads they all rank the
+// same keep the order the developer gave them.
+func (uf *uploadFilter) uploadPreferences() []func(u *itchio.Upload) int {
+	return []func(u *itchio.Upload) int{
+		// things we can launch, before soundtracks, books and so on
+		func(u *itchio.Upload) int {
+			return rank(u.Type != itchio.UploadTypeDefault && u.Type != itchio.UploadTypeHTML)
+		},
+		// full versions before demos
+		func(u *itchio.Upload) int {
+			return rank(u.Demo)
+		},
+		// what the machine runs itself, before what needs a runner
+		func(u *itchio.Upload) int {
+			return rank(u.Type == itchio.UploadTypeDefault && !IsCompatible(u.Platforms, uf.runtime))
+		},
+		// downloadable builds before web ones
+		func(u *itchio.Upload) int {
+			return rank(u.Type != itchio.UploadTypeDefault)
+		},
+		// uploads made for fewer other platforms
+		func(u *itchio.Upload) int {
+			return OtherPlatforms(u.Platforms, uf.runtime)
+		},
+		// zip first, and last what is usually a set of sources on linux
+		func(u *itchio.Upload) int {
+			filename := strings.ToLower(u.Filename)
+			switch {
+			case preferredFormatRegexp.MatchString(filename):
+				return 0
+			case usuallySourceFormatRegexp.MatchString(filename):
+				return 2
+			}
+			return 1
+		},
 	}
 }
 
-type highestScoreFirst struct {
-	els []*scoredUpload
-}
-
-var _ sort.Interface = (*highestScoreFirst)(nil)
-
-func (hsf *highestScoreFirst) Len() int {
-	return len(hsf.els)
-}
-
-func (hsf *highestScoreFirst) Less(i, j int) bool {
-	return hsf.els[i].score > hsf.els[j].score
-}
-
-func (hsf *highestScoreFirst) Swap(i, j int) {
-	hsf.els[i], hsf.els[j] = hsf.els[j], hsf.els[i]
+func rank(worse bool) int {
+	if worse {
+		return 1
+	}
+	return 0
 }
 
 func (uf *uploadFilter) sortUploads(uploads []*itchio.Upload) []*itchio.Upload {
-	var scoredUploads []*scoredUpload
+	preferences := uf.uploadPreferences()
 
-	for index, u := range uploads {
-		scoredUploads = append(scoredUploads, uf.scoreUpload(u, index))
-	}
-
-	sort.Stable(&highestScoreFirst{scoredUploads})
-
-	var res []*itchio.Upload
-	for _, su := range scoredUploads {
-		res = append(res, su.upload)
-	}
-
+	res := slices.Clone(uploads)
+	slices.SortStableFunc(res, func(a, b *itchio.Upload) int {
+		for _, preference := range preferences {
+			if d := preference(a) - preference(b); d != 0 {
+				return d
+			}
+		}
+		return 0
+	})
 	return res
 }
 
