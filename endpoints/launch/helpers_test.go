@@ -411,3 +411,71 @@ func TestResolveTargets_ActionForAnotherPlatform(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveTargets_ExtAction(t *testing.T) {
+	t.Parallel()
+
+	exe, err := os.ReadFile(filepath.Join("testdata", "windows-executable.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	appManifest := &manifest.Manifest{
+		Actions: manifest.Actions{
+			{Name: "play", Path: "Game{{EXT}}"},
+		},
+	}
+
+	for _, tc := range []struct {
+		name string
+		// what sits at "Game", next to Game.exe
+		setup    func(path string) error
+		want     string
+		wantWine bool
+	}{
+		{
+			name:     "only the windows executable",
+			setup:    func(path string) error { return nil },
+			want:     "Game.exe",
+			wantWine: true,
+		},
+		{
+			name:     "a data folder of the same name",
+			setup:    func(path string) error { return os.Mkdir(path, 0o755) },
+			want:     "Game.exe",
+			wantWine: true,
+		},
+		{
+			name:  "a launcher script for this machine",
+			setup: func(path string) error { return os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755) },
+			want:  "Game",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			installFolder := t.TempDir()
+			if err := os.WriteFile(filepath.Join(installFolder, "Game.exe"), exe, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.setup(filepath.Join(installFolder, "Game")); err != nil {
+				t.Fatal(err)
+			}
+
+			runtime, wine := linuxWithWine()
+			rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
+			info := withInstallFolderInfo{installFolder: installFolder, runtime: runtime}
+
+			targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, wine, nil, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(targets) != 1 {
+				t.Fatalf("expected one target, got %+v", targets)
+			}
+			got := filepath.Base(targets[0].Strategy.FullTargetPath)
+			gotWine := targets[0].Host.Wrapper != nil
+			if got != tc.want || gotWine != tc.wantWine {
+				t.Fatalf("got %s (wine: %v), want %s (wine: %v)", got, gotWine, tc.want, tc.wantWine)
+			}
+		})
+	}
+}

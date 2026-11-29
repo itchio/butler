@@ -166,6 +166,10 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 				return errors.WithStack(butlerd.CodeOperationAborted)
 			}
 
+			if r.Index >= len(targets) {
+				return errors.Errorf("PickManifestAction picked index %d, but only %d targets were offered", r.Index, len(targets))
+			}
+
 			target = targets[r.Index]
 			consumer.Infof("Target picked:")
 			consumer.Logf("%s", target.Strategy.String())
