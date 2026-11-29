@@ -5,7 +5,6 @@ import (
 
 	"github.com/itchio/headway/state"
 	"github.com/itchio/ox"
-	"github.com/itchio/wharf/wtest"
 
 	"github.com/itchio/butler/manager"
 	itchio "github.com/itchio/go-itchio"
@@ -29,9 +28,7 @@ func Test_NarrowDownUploads_FormatBlacklist(t *testing.T) {
 	}
 
 	ndu := func(uploads []*itchio.Upload, runtime ox.Runtime) *manager.NarrowDownUploadsResult {
-		res, err := manager.NarrowDownUploads(consumer, game, uploads, manager.SingleHostEnumerator(runtime))
-		wtest.Must(t, err)
-		return res
+		return manager.NarrowDownUploads(consumer, game, uploads, runtime, nil)
 	}
 
 	debrpm := []*itchio.Upload{
@@ -69,9 +66,7 @@ func Test_NarrowDownUploads(t *testing.T) {
 	}
 
 	ndu := func(uploads []*itchio.Upload, runtime ox.Runtime) *manager.NarrowDownUploadsResult {
-		res, err := manager.NarrowDownUploads(consumer, game, uploads, manager.SingleHostEnumerator(runtime))
-		wtest.Must(t, err)
-		return res
+		return manager.NarrowDownUploads(consumer, game, uploads, runtime, nil)
 	}
 
 	linux64 := ox.Runtime{
@@ -360,4 +355,33 @@ func Test_NarrowDownUploads(t *testing.T) {
 			HadWrongArch:        true,
 		}, ndu(bothWindowsUploads, windows32), "do exclude 64-bit on 32-bit windows, if we have both")
 	}
+}
+
+func Test_NarrowDownUploads_Runner(t *testing.T) {
+	consumer := makeTestConsumer(t)
+	game := &itchio.Game{Classification: itchio.GameClassificationGame}
+
+	linux64 := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
+	wine := []manager.Runner{{Platform: ox.PlatformWindows, Is64: true}}
+
+	windows32 := &itchio.Upload{Platforms: itchio.Platforms{Windows: "386"}, Filename: "game-win32.zip", Type: "default"}
+	windows64 := &itchio.Upload{Platforms: itchio.Platforms{Windows: "amd64"}, Filename: "game-win64.zip", Type: "default"}
+	linux := &itchio.Upload{Platforms: itchio.Platforms{Linux: "all"}, Filename: "game-linux.zip", Type: "default"}
+	mac := &itchio.Upload{Platforms: itchio.Platforms{OSX: "all"}, Filename: "game-mac.zip", Type: "default"}
+	uploads := []*itchio.Upload{windows32, windows64, mac, linux}
+
+	res := manager.NarrowDownUploads(consumer, game, uploads, linux64, nil)
+	assert.Equal(t, []*itchio.Upload{linux}, res.Uploads, "windows uploads need a runner")
+
+	res = manager.NarrowDownUploads(consumer, game, uploads, linux64, wine)
+	assert.Equal(t, []*itchio.Upload{linux, windows64}, res.Uploads, "the native upload comes before the one the runner handles")
+	assert.Equal(t, []*itchio.Upload{windows32, mac}, res.IncompatibleUploads)
+
+	universal := &itchio.Upload{Platforms: itchio.Platforms{Linux: "all", OSX: "all", Windows: "all"}, Filename: "game-universal.zip", Type: "default"}
+	res = manager.NarrowDownUploads(consumer, game, []*itchio.Upload{windows64, universal}, linux64, wine)
+	assert.Equal(t, []*itchio.Upload{universal, windows64}, res.Uploads, "an upload for every platform still runs natively")
+
+	linuxAndWin32 := &itchio.Upload{Platforms: itchio.Platforms{Linux: "amd64", Windows: "386"}, Filename: "game-multi.zip", Type: "default"}
+	res = manager.NarrowDownUploads(consumer, game, []*itchio.Upload{linuxAndWin32, windows64}, linux64, wine)
+	assert.Equal(t, []*itchio.Upload{linuxAndWin32, windows64}, res.Uploads, "the runner's arch doesn't exclude a native upload")
 }

@@ -10,6 +10,7 @@ import (
 	"crawshaw.io/sqlite"
 
 	itchio "github.com/itchio/go-itchio"
+	"github.com/itchio/ox"
 
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/butlerd/jsonrpc2"
@@ -56,10 +57,7 @@ func getGameUploads(rc *butlerd.RequestContext, conn *sqlite.Conn, gameID int64)
 		return nil, nil, nil, err
 	}
 
-	narrowRes, err := manager.NarrowDownUploads(consumer, game, baseUploads, rc.HostEnumerator())
-	if err != nil {
-		return nil, nil, nil, err
-	}
+	narrowRes := manager.NarrowDownUploads(consumer, game, baseUploads, ox.CurrentRuntime(), manager.FindRunners(consumer))
 
 	uploads := excludeInstalledUploads(conn, narrowRes.Uploads)
 	incompatibleUploads := excludeInstalledUploads(conn, narrowRes.IncompatibleUploads)

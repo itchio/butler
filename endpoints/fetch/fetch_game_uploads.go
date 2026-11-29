@@ -9,6 +9,7 @@ import (
 	"github.com/itchio/butler/manager"
 	itchio "github.com/itchio/go-itchio"
 	"github.com/itchio/hades"
+	"github.com/itchio/ox"
 	"xorm.io/builder"
 )
 
@@ -74,10 +75,7 @@ func FetchGameUploads(rc *butlerd.RequestContext, params butlerd.FetchGameUpload
 
 	if params.OnlyCompatible {
 		game := LazyFetchGame(rc, params.GameID)
-		narrowRes, err := manager.NarrowDownUploads(rc.Consumer, game, uploads, rc.HostEnumerator())
-		if err != nil {
-			return nil, err
-		}
+		narrowRes := manager.NarrowDownUploads(rc.Consumer, game, uploads, ox.CurrentRuntime(), manager.FindRunners(rc.Consumer))
 		uploads = narrowRes.Uploads
 	}
 

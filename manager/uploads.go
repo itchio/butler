@@ -12,7 +12,8 @@ import (
 
 type uploadFilter struct {
 	consumer *state.Consumer
-	runtimes Hosts
+	runtime  ox.Runtime
+	runners  []Runner
 	game     *itchio.Game
 }
 
@@ -26,24 +27,31 @@ type NarrowDownUploadsResult struct {
 	HadWrongArch        bool
 }
 
-func NarrowDownUploads(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtimeEnum HostEnumerator) (*NarrowDownUploadsResult, error) {
-	runtimes, err := runtimeEnum.Enumerate(consumer)
-	if err != nil {
-		return nil, err
-	}
-	consumer.Debugf("Filtering for %d runtimes:", len(runtimes))
-	for _, r := range runtimes {
-		consumer.Debugf("- %v", r)
-	}
+// NarrowDownUploads keeps the uploads a machine with the given runtime and
+// runners can use, best first.
+func NarrowDownUploads(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtime ox.Runtime, runners []Runner) *NarrowDownUploadsResult {
+	consumer.Debugf("Filtering for %v with %d runners", runtime, len(runners))
 
 	uf := &uploadFilter{
 		consumer: consumer,
-		runtimes: runtimes,
+		runtime:  runtime,
+		runners:  runners,
 		game:     game,
 	}
 
-	res := uf.narrowDownUploads(uploads)
-	return res, nil
+	return uf.narrowDownUploads(uploads)
+}
+
+func (uf *uploadFilter) canRun(p itchio.Platforms) bool {
+	if IsCompatible(p, uf.runtime) {
+		return true
+	}
+	for _, runner := range uf.runners {
+		if IsCompatible(p, ox.Runtime{Platform: runner.Platform}) {
+			return true
+		}
+	}
+	return false
 }
 
 func (uf *uploadFilter) narrowDownUploads(uploads []*itchio.Upload) *NarrowDownUploadsResult {
@@ -95,10 +103,10 @@ func (uf *uploadFilter) excludeWrongPlatform(uploads []*itchio.Upload) []*itchio
 	for _, u := range uploads {
 		switch u.Type {
 		case "default":
-			if uf.runtimes.IsCompatible(u.Platforms) {
-				consumer.Debugf("Our runtimes support upload with platforms %+v", u.Platforms)
+			if uf.canRun(u.Platforms) {
+				consumer.Debugf("We can run upload with platforms %+v", u.Platforms)
 			} else {
-				consumer.Debugf("Our runtimes do *NOT* support upload with platforms %+v", u.Platforms)
+				consumer.Debugf("We can *NOT* run upload with platforms %+v", u.Platforms)
 
 				// executable and not compatible with us? that's a skip
 				continue
@@ -162,7 +170,13 @@ func (uf *uploadFilter) scoreUpload(upload *itchio.Upload, index int) *scoredUpl
 		score -= 500
 	}
 
-	score += ExclusivityScore(upload.Platforms)
+	score += ExclusivityScore(upload.Platforms, uf.runtime)
+
+	// what the machine runs itself comes before what needs a runner,
+	// however many other platforms it also lists
+	if upload.Type == "default" && !IsCompatible(upload.Platforms, uf.runtime) {
+		score -= 300
+	}
 
 	return &scoredUpload{
 		score:  score,
@@ -206,32 +220,49 @@ func (uf *uploadFilter) sortUploads(uploads []*itchio.Upload) []*itchio.Upload {
 }
 
 func (uf *uploadFilter) excludeWrongArch(uploads []*itchio.Upload) []*itchio.Upload {
-	for _, r := range uf.runtimes {
-		switch r.Runtime.Platform {
-		case ox.PlatformWindows:
-			if r.Runtime.Is64 {
-				// on windows 64-bit, if we have both archs, exclude 32-bit builds
-				if hasUploadsMatching(uploads, uploadIsWin64) {
-					return excludeUploads(uploads, uploadIsWin32)
-				}
-			} else {
-				// on windows 32-bit, if we have 32-bit builds, exclude 64-bit builds
-				if hasUploadsMatching(uploads, uploadIsWin32) {
-					return excludeUploads(uploads, uploadIsWin64)
-				}
-			}
+	uploads = excludeWrongArchFor(uploads, uf.runtime.Platform, uf.runtime.Is64)
 
-		case ox.PlatformLinux:
-			if r.Runtime.Is64 {
-				// on 64-bit, if we have 64-bit builds, exclude 32-bit builds
-				if hasUploadsMatching(uploads, uploadIsLinux64) {
-					return excludeUploads(uploads, uploadIsLinux32)
-				}
-			} else {
-				// on 32-bit, if we have 32-bit builds, exclude 64-bit builds
-				if hasUploadsMatching(uploads, uploadIsLinux32) {
-					return excludeUploads(uploads, uploadIsLinux64)
-				}
+	// a runner only gets a say on uploads the machine can't run itself
+	native := func(u *itchio.Upload) bool {
+		return IsCompatible(u.Platforms, uf.runtime)
+	}
+	for _, runner := range uf.runners {
+		kept := make(map[*itchio.Upload]bool)
+		for _, u := range excludeWrongArchFor(excludeUploads(uploads, native), runner.Platform, runner.Is64) {
+			kept[u] = true
+		}
+		uploads = excludeUploads(uploads, func(u *itchio.Upload) bool {
+			return !native(u) && !kept[u]
+		})
+	}
+	return uploads
+}
+
+func excludeWrongArchFor(uploads []*itchio.Upload, platform ox.Platform, is64 bool) []*itchio.Upload {
+	switch platform {
+	case ox.PlatformWindows:
+		if is64 {
+			// on windows 64-bit, if we have both archs, exclude 32-bit builds
+			if hasUploadsMatching(uploads, uploadIsWin64) {
+				return excludeUploads(uploads, uploadIsWin32)
+			}
+		} else {
+			// on windows 32-bit, if we have 32-bit builds, exclude 64-bit builds
+			if hasUploadsMatching(uploads, uploadIsWin32) {
+				return excludeUploads(uploads, uploadIsWin64)
+			}
+		}
+
+	case ox.PlatformLinux:
+		if is64 {
+			// on 64-bit, if we have 64-bit builds, exclude 32-bit builds
+			if hasUploadsMatching(uploads, uploadIsLinux64) {
+				return excludeUploads(uploads, uploadIsLinux32)
+			}
+		} else {
+			// on 32-bit, if we have 32-bit builds, exclude 64-bit builds
+			if hasUploadsMatching(uploads, uploadIsLinux32) {
+				return excludeUploads(uploads, uploadIsLinux64)
 			}
 		}
 	}

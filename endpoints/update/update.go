@@ -383,10 +383,7 @@ func checkUpdateCave(params checkUpdateCaveParams, consumer *state.Consumer, cav
 	}
 
 	countBeforeNarrow := len(newerUploads)
-	narrowDownResult, err := manager.NarrowDownUploads(consumer, cave.Game, newerUploads, rc.HostEnumerator())
-	if err != nil {
-		return nil, err
-	}
+	narrowDownResult := manager.NarrowDownUploads(consumer, cave.Game, newerUploads, ox.CurrentRuntime(), manager.FindRunners(consumer))
 	newerUploads = narrowDownResult.Uploads
 	consumer.Infof("→ %d uploads to consider (%d eliminated by narrow-down)", len(newerUploads), countBeforeNarrow-len(newerUploads))
 

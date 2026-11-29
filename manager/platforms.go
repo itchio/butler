@@ -19,10 +19,8 @@ func IsCompatible(p itchio.Platforms, rt ox.Runtime) bool {
 }
 
 // ExclusivityScore returns a higher value the closest an
-// upload is to being *only for this platform*
-func ExclusivityScore(p itchio.Platforms) int64 {
-	rt := ox.CurrentRuntime()
-
+// upload is to being *only for the runtime's platform*
+func ExclusivityScore(p itchio.Platforms, rt ox.Runtime) int64 {
 	var score int64 = 400
 
 	switch rt.Platform {

@@ -10,6 +10,7 @@ import (
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/database/models"
 	"github.com/itchio/butler/manager"
+	"github.com/itchio/ox"
 
 	"github.com/itchio/hades"
 	"github.com/itchio/headway/state"
@@ -49,10 +50,7 @@ func GetFilteredUploads(rc *butlerd.RequestContext, game *itchio.Game) (*manager
 	if numInputs == 0 {
 		consumer.Infof("No uploads found at all (that we can access)")
 	}
-	uploadsFilterResult, err := manager.NarrowDownUploads(consumer, game, uploads.Uploads, rc.HostEnumerator())
-	if err != nil {
-		return nil, err
-	}
+	uploadsFilterResult := manager.NarrowDownUploads(consumer, game, uploads.Uploads, ox.CurrentRuntime(), manager.FindRunners(consumer))
 	consumer.Debugf("Narrow returned %d uploads", len(uploadsFilterResult.Uploads))
 
 	numResults := len(uploadsFilterResult.Uploads)
