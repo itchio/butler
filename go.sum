@@ -109,8 +109,8 @@ github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151 h1:d8HqXXMFHm3E3iEPr
 github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151/go.mod h1:COxkdGM3zsZf9Uv7rC3+mu6ftr9V0xJWaPLv3KHis1Y=
 github.com/itchio/boar v0.0.0-20261122055544-7e7bc0d84d69 h1:yzLl1b3pJ0aF835cW0NAGomHMRgKiwpvOh9qyoOUSHc=
 github.com/itchio/boar v0.0.0-20261122055544-7e7bc0d84d69/go.mod h1:e5EqFTbAAkzpb2lIMrFECb67n/KEtrEF6mpMNFgZnG4=
-github.com/itchio/dash v0.0.0-20261129000440-5d8273a881f1 h1:DJMw+QWwTTzT0goQ6g5NPO7GRgA7gbZwsTFhlXxCN4I=
-github.com/itchio/dash v0.0.0-20261129000440-5d8273a881f1/go.mod h1:CpgmlpOfDFH8IlO+GOiaTleDhGqvngJgOqdHY9J6MnM=
+github.com/itchio/dash v0.0.0-20261129183547-d36066f61390 h1:6S5gVwP79ax1Arved314HB3fKVg/fmyii3kEBhGyTqY=
+github.com/itchio/dash v0.0.0-20261129183547-d36066f61390/go.mod h1:Yq+V3e2deXfgmdvIooUduYjYd27QFNXU6WxgsrOOkz4=
 github.com/itchio/dmcunrar-go v0.0.0-20260424162333-44c84bdd19dc h1:s6pwHaAe+FYht3rAJFS++vp17SizmGRK9gTpq6i5lxw=
 github.com/itchio/dmcunrar-go v0.0.0-20260424162333-44c84bdd19dc/go.mod h1:JPXUR7Whpf+BnJwFlSjOSdll/5CpERypOxGW0wCF408=
 github.com/itchio/dskompress v0.0.0-20190702113811-5e6f499be697 h1:u3Q2WkrIPYlGEw4fjcImSOrkivWd6SVb0BF0Ehoih9c=
@@ -154,8 +154,8 @@ github.com/itchio/sevenzip-go v0.0.0-20261018052135-4aeb2247b776 h1:z+Jy5cDF7sN0
 github.com/itchio/sevenzip-go v0.0.0-20261018052135-4aeb2247b776/go.mod h1:j77mJOxTb3sD0+h/c7nqwth7Y7DcI8TyBhxUI2ZEs0o=
 github.com/itchio/smaug v0.0.0-20261029175628-c947b35e2c41 h1:n/dpVH62IppS00/XPQwjtNXcREhn5LlArT0NoCy0hyk=
 github.com/itchio/smaug v0.0.0-20261029175628-c947b35e2c41/go.mod h1:cvvHbM3mtzDynJyUcb8mwpinK14Sy691ch1CV1D8jjE=
-github.com/itchio/spellbook v0.0.0-20260223022740-4f847d058148 h1:4YU/DxYjdK4kwHaOdzAdJ6J/svqEqtD8aLnQ/vWQFZE=
-github.com/itchio/spellbook v0.0.0-20260223022740-4f847d058148/go.mod h1:G9i9DpC2udPq/X9Ed3wmocGpHu06f+J/W+OtLbzuDRo=
+github.com/itchio/spellbook v0.0.0-20261129183422-b16509e215aa h1:GcluNhx1cBl//B+TJsvqIBUjzErF002A9suJwUnfnyg=
+github.com/itchio/spellbook v0.0.0-20261129183422-b16509e215aa/go.mod h1:G9i9DpC2udPq/X9Ed3wmocGpHu06f+J/W+OtLbzuDRo=
 github.com/itchio/wharf v0.0.0-20261122054954-eb60b0097874 h1:SWwiteX5kgFzb9f4AfcskQL9ty50I7P2TYUBo52Y7f4=
 github.com/itchio/wharf v0.0.0-20261122054954-eb60b0097874/go.mod h1:AhvXVb+VRy3aXcQRos9gVavgBGh9+dqQlSzbQUAywdg=
 github.com/itchio/wizardry v0.0.0-20261001062802-f7d4b4b74500 h1:RhYsPT3CvuQepA5p6OK+0QVrNs6cLTYYVoELrfrU4WY=
