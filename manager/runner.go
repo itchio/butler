@@ -18,6 +18,19 @@ type Runner struct {
 	// whether it runs 64-bit executables, it runs 32-bit ones either way
 	Is64    bool
 	Wrapper Wrapper
+
+	// Environment it needs set
+	Env map[string]string
+	// The environment variable naming the folder it keeps a game's
+	// windows files in (a wine prefix), when each game gets its own.
+	// Empty when it only has its one default.
+	PrefixVar string
+	// It brings the runtimes windows games usually need, so our own
+	// prereqs are not installed through it.
+	ProvidesPrereqs bool
+	// It runs games in a container of its own, which our sandbox can't
+	// be wrapped around.
+	OwnContainer bool
 }
 
 // Wrapper is the command line of a runner.
@@ -72,23 +85,42 @@ func (r Runner) Command(target string, args []string) (name string, runArgs []st
 	return wr.WrapperBinary, runArgs, dir
 }
 
-// FindRunners looks for the runners installed on this machine.
+// FindRunners looks for the runners installed on this machine, preferred
+// first.
 func FindRunners(consumer *state.Consumer) []Runner {
 	machine := ox.CurrentRuntime()
 	if machine.Platform == ox.PlatformWindows {
 		return nil
 	}
 
-	consumer.Debugf("Looking for wine...")
-	winePath, err := exec.LookPath("wine")
-	if err != nil {
-		consumer.Debugf("While looking for wine: %+v", err)
-		return nil
+	var runners []Runner
+
+	// umu runs games with proton in the steam runtime, linux only
+	if machine.Platform == ox.PlatformLinux {
+		if umuPath, err := exec.LookPath("umu-run"); err == nil {
+			consumer.Debugf("Found umu at: (%s)", umuPath)
+			runners = append(runners, Runner{
+				Name:     "umu",
+				Platform: ox.PlatformWindows,
+				Is64:     machine.Is64,
+				Wrapper: Wrapper{
+					WrapperBinary: umuPath,
+				},
+				// no game-specific fixes; older versions refuse to start
+				// without it
+				Env:             map[string]string{"GAMEID": "umu-default"},
+				PrefixVar:       "WINEPREFIX",
+				ProvidesPrereqs: true,
+				OwnContainer:    true,
+			})
+		} else {
+			consumer.Debugf("While looking for umu: %+v", err)
+		}
 	}
 
-	consumer.Debugf("Found wine at: (%s)", winePath)
-	return []Runner{
-		{
+	if winePath, err := exec.LookPath("wine"); err == nil {
+		consumer.Debugf("Found wine at: (%s)", winePath)
+		runners = append(runners, Runner{
 			Name:     "wine",
 			Platform: ox.PlatformWindows,
 			Is64:     machine.Is64,
@@ -96,6 +128,10 @@ func FindRunners(consumer *state.Consumer) []Runner {
 				WrapperBinary:      winePath,
 				NeedRelativeTarget: true,
 			},
-		},
+		})
+	} else {
+		consumer.Debugf("While looking for wine: %+v", err)
 	}
+
+	return runners
 }

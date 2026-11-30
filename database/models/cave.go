@@ -1,6 +1,7 @@
 package models
 
 import (
+	"path/filepath"
 	"time"
 
 	"crawshaw.io/sqlite"
@@ -115,6 +116,16 @@ func (c *Cave) GetInstallFolder(conn *sqlite.Conn) string {
 	}
 
 	return c.GetInstallLocation(conn).GetInstallFolder(c.InstallFolderName)
+}
+
+// PrefixesFolderName is a folder next to install folders, which none of
+// them can be named after: game slugs have no dots.
+const PrefixesFolderName = ".prefixes"
+
+// GetPrefixFolder is where a runner that keeps windows files per game (a
+// wine prefix) puts this cave's.
+func (c *Cave) GetPrefixFolder(conn *sqlite.Conn) string {
+	return filepath.Join(filepath.Dir(c.GetInstallFolder(conn)), PrefixesFolderName, c.ID)
 }
 
 func (c *Cave) Preload(conn *sqlite.Conn) {

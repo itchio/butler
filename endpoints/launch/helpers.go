@@ -266,19 +266,36 @@ func (p placement) applyTo(target *butlerd.LaunchTarget) {
 	}
 }
 
-// runnerForTarget finds the runner a target is launched through, its
-// first one. It is nil for a target the machine runs itself.
-func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner) (*manager.Runner, error) {
+// runnerForTarget finds the runner a target is launched through: its
+// first one, or for a sandboxed launch the first one the sandbox can be
+// put around, if it has any. It is nil for a target the machine runs
+// itself.
+func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner, sandbox bool) (*manager.Runner, error) {
 	if len(target.Runners) == 0 {
 		return nil, nil
 	}
-	name := target.Runners[0].Name
-	for _, runner := range runners {
-		if runner.Name == name {
-			return &runner, nil
+
+	var found []*manager.Runner
+	for _, wanted := range target.Runners {
+		for _, runner := range runners {
+			if runner.Name == wanted.Name {
+				found = append(found, &runner)
+				break
+			}
 		}
 	}
-	return nil, errors.Errorf("launch target needs runner (%s), which was not found", name)
+	if len(found) == 0 {
+		return nil, errors.Errorf("launch target needs runner (%s), which was not found", target.Runners[0].Name)
+	}
+
+	if sandbox {
+		for _, runner := range found {
+			if !runner.OwnContainer {
+				return runner, nil
+			}
+		}
+	}
+	return found[0], nil
 }
 
 // placementFor returns how something runs here: on the computer itself,

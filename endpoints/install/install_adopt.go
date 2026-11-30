@@ -169,6 +169,9 @@ func validateAdoptFolderName(name string) error {
 	if strings.EqualFold(name, "downloads") {
 		return errors.Errorf("cannot adopt the reserved downloads folder")
 	}
+	if strings.EqualFold(name, models.PrefixesFolderName) {
+		return errors.Errorf("cannot adopt the reserved prefixes folder")
+	}
 	return nil
 }
 

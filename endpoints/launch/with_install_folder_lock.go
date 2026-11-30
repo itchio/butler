@@ -25,6 +25,7 @@ type withInstallFolderLockParams struct {
 
 type withInstallFolderInfo struct {
 	installFolder string
+	prefixFolder  string
 	cave          *models.Cave
 	access        *operate.GameAccess
 	runtime       ox.Runtime
@@ -32,9 +33,10 @@ type withInstallFolderInfo struct {
 
 func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profileID int64) (withInstallFolderInfo, error) {
 	cave := operate.ValidateCave(rc, caveID)
-	var installFolder string
+	var installFolder, prefixFolder string
 	rc.WithConn(func(conn *sqlite.Conn) {
 		installFolder = cave.GetInstallFolder(conn)
+		prefixFolder = cave.GetPrefixFolder(conn)
 	})
 
 	_, err := os.Stat(installFolder)
@@ -62,6 +64,7 @@ func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profile
 
 	return withInstallFolderInfo{
 		installFolder,
+		prefixFolder,
 		cave,
 		access,
 		runtime,

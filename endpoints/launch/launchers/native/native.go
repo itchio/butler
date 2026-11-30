@@ -72,7 +72,12 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		consumer.Warnf("Could not determine PE info: %s", err.Error())
 	}
 
-	err = handlePrereqs(params)
+	err = nil
+	if params.Runner != nil && params.Runner.ProvidesPrereqs {
+		consumer.Infof("Skipping prereqs, (%s) brings its own", params.Runner.Name)
+	} else {
+		err = handlePrereqs(params)
+	}
 	if err != nil {
 		if be, ok := butlerd.AsButlerdError(err); ok {
 			switch butlerd.Code(be.RpcErrorCode()) {
@@ -138,6 +143,18 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		fullTargetPath, args, dir = params.Runner.Command(fullTargetPath, args)
 		if dir != "" {
 			cwd = dir
+		}
+
+		if prefixVar := params.Runner.PrefixVar; prefixVar != "" {
+			err := os.MkdirAll(params.PrefixFolder, 0o755)
+			if err != nil {
+				return errors.WithStack(err)
+			}
+			consumer.Infof("Keeping windows files in (%s)", params.PrefixFolder)
+			envMap[prefixVar] = params.PrefixFolder
+		}
+		for k, v := range params.Runner.Env {
+			envMap[k] = v
 		}
 	}
 	name := params.FullTargetPath

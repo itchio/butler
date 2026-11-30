@@ -62,6 +62,9 @@ type LauncherParams struct {
 	InstallFolder string
 	// the runner the target goes through, nil when this machine runs it
 	Runner *manager.Runner
+	// where the runner keeps this game's windows files, if it keeps them
+	// per game
+	PrefixFolder string
 
 	SessionStarted func()
 }

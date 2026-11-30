@@ -178,14 +178,7 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 
 		consumer.Infof("→ Using strategy (%s)", target.Strategy.Strategy)
 		consumer.Infof("  target (%s)", target.Strategy.FullTargetPath)
-		runner, err := runnerForTarget(target, runners)
-		if err != nil {
-			return err
-		}
 		consumer.Infof("  as (%s)", target.Host.Runtime)
-		if runner != nil {
-			consumer.Infof("  through (%s)", runner.Wrapper.WrapperBinary)
-		}
 
 		launcher := launchers[target.Strategy.Strategy]
 		if launcher == nil {
@@ -230,6 +223,18 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 				consumer.Infof("Enabling sandbox because of manifest opt-in")
 			} else {
 				consumer.Infof("Ignoring manifest sandbox opt-in: sandbox explicitly disabled for this game")
+			}
+		}
+
+		runner, err := runnerForTarget(target, runners, sandbox)
+		if err != nil {
+			return err
+		}
+		if runner != nil {
+			consumer.Infof("Launching through (%s)", runner.Wrapper.WrapperBinary)
+			if sandbox && runner.OwnContainer {
+				consumer.Warnf("Not using the sandbox: (%s) runs games in a container of its own", runner.Name)
+				sandbox = false
 			}
 		}
 
@@ -312,6 +317,7 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			Access:        access.OnlyAPIKey(),
 			InstallFolder: installFolder,
 			Runner:        runner,
+			PrefixFolder:  info.prefixFolder,
 
 			SessionStarted: sessionStarted,
 		}

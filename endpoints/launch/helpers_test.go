@@ -480,3 +480,47 @@ func TestResolveTargets_ExtAction(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveTargets_SeveralRunners(t *testing.T) {
+	t.Parallel()
+
+	runtime, wine := linuxWithWine()
+	runners := append([]manager.Runner{{Name: "umu", Platform: ox.PlatformWindows}}, wine...)
+	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
+	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
+	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
+		{Path: "game.exe", Flavor: dash.FlavorNativeWindows},
+	}}
+
+	targets, err := resolveTargets(rc, nil, verdict, info, runners, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(targets) != 1 {
+		t.Fatalf("expected one target for the executable, got %+v", targets)
+	}
+	var names []string
+	for _, runner := range targets[0].Runners {
+		names = append(names, runner.Name)
+	}
+	if !slices.Equal(names, []string{"umu", "wine"}) {
+		t.Fatalf("expected both runners, preferred first, got %v", names)
+	}
+
+	runner, err := runnerForTarget(targets[0], runners, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runner == nil || runner.Name != "umu" {
+		t.Fatalf("expected the launch to go through the first runner, got %+v", runner)
+	}
+
+	runners[0].OwnContainer = true
+	runner, err = runnerForTarget(targets[0], runners, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runner == nil || runner.Name != "wine" {
+		t.Fatalf("expected a sandboxed launch to go through a runner the sandbox works with, got %+v", runner)
+	}
+}

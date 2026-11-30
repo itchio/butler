@@ -2,6 +2,7 @@ package operate
 
 import (
 	"context"
+	"os"
 
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/butlerd/messages"
@@ -81,6 +82,9 @@ func UninstallPerform(ctx context.Context, rc *butlerd.RequestContext, params bu
 		}
 	}
 
+	// read before the cave is gone
+	prefixFolder := cave.GetPrefixFolder(conn)
+
 	consumer.Infof("Deleting cave...")
 	cave.Delete(conn)
 
@@ -97,6 +101,11 @@ func UninstallPerform(ctx context.Context, rc *butlerd.RequestContext, params bu
 
 		installFolder := cave.GetInstallFolder(conn)
 		models.Must(wipe.Do(consumer, installFolder))
+
+		if _, err := os.Stat(prefixFolder); err == nil {
+			consumer.Infof("Wiping windows files (%s)...", prefixFolder)
+			models.Must(wipe.Do(consumer, prefixFolder))
+		}
 	}()
 
 	return nil
