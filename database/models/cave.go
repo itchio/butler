@@ -125,7 +125,7 @@ const PrefixesFolderName = ".prefixes"
 // GetPrefixFolder is where a runner that keeps windows files per game (a
 // wine prefix) puts this cave's.
 func (c *Cave) GetPrefixFolder(conn *sqlite.Conn) string {
-	return filepath.Join(filepath.Dir(c.GetInstallFolder(conn)), PrefixesFolderName, c.ID)
+	return filepath.Join(filepath.Dir(filepath.Clean(c.GetInstallFolder(conn))), PrefixesFolderName, c.ID)
 }
 
 func (c *Cave) Preload(conn *sqlite.Conn) {
