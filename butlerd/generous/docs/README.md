@@ -8328,6 +8328,17 @@ no target, the launch fails with CodeLaunchTargetNotFound.</p>
 </td>
 </tr>
 <tr>
+<td><code>runner</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p><span class="tag">Optional</span> Name of the runner to launch through, one of those the launch
+target lists (see <code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span></code>). Takes precedence over the runner
+cave setting. If the target doesn&rsquo;t list it, the launch fails with
+CodeLaunchRunnerNotAvailable. A sandboxed launch through a runner
+the sandbox can&rsquo;t be used with fails with CodeLaunchRunnerNoSandbox,
+whichever way the runner was chosen.</p>
+</td>
+</tr>
+<tr>
 <td><code>profileId</code></td>
 <td><code class="typename"><span class="type builtin-type">number</span></code></td>
 <td><p><span class="tag">Optional</span> Profile whose account receives gameplay-session updates. When zero,
@@ -8420,6 +8431,10 @@ whole.</p>
 </tr>
 <tr>
 <td><code>target</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>runner</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 <tr>
@@ -12161,8 +12176,8 @@ candidate.</p>
 <tr>
 <td><code>runners</code></td>
 <td><code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span>[]</code></td>
-<td><p>What can run this target when the machine doesn&rsquo;t run it itself,
-preferred first. Empty when the machine runs it.</p>
+<td><p>What this target can be run through when the machine doesn&rsquo;t run
+it by itself, preferred first. Empty when the machine runs it.</p>
 </td>
 </tr>
 <tr>
@@ -12235,8 +12250,9 @@ preferred first. Empty when the machine runs it.</p>
 
 
 <p>
-<p>Something that runs executables built for another platform, like wine
-runs windows ones.</p>
+<p>Something a launch target is run through because the machine can&rsquo;t run
+it by itself, like wine for a windows executable. What kind of target
+it is for is told by the target&rsquo;s own strategy and candidate.</p>
 
 </p>
 
@@ -12249,13 +12265,8 @@ runs windows ones.</p>
 <tr>
 <td><code>name</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p>Identifies the runner, for example &ldquo;wine&rdquo;</p>
-</td>
-</tr>
-<tr>
-<td><code>platform</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Platform__TypeHint">Platform</span></code></td>
-<td><p>The platform whose executables it runs</p>
+<td><p>Identifies the runner, for example &ldquo;wine&rdquo;. This is the name a
+cave&rsquo;s runner setting takes.</p>
 </td>
 </tr>
 </table>
@@ -12265,8 +12276,9 @@ runs windows ones.</p>
 <p>LaunchRunner (struct) <a href="#/?id=launchrunner-struct">(Go to definition)</a></p>
 
 <p>
-<p>Something that runs executables built for another platform, like wine
-runs windows ones.</p>
+<p>Something a launch target is run through because the machine can&rsquo;t run
+it by itself, like wine for a windows executable. What kind of target
+it is for is told by the target&rsquo;s own strategy and candidate.</p>
 
 </p>
 
@@ -12274,10 +12286,6 @@ runs windows ones.</p>
 <tr>
 <td><code>name</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-<tr>
-<td><code>platform</code></td>
-<td><code class="typename"><span class="type">Platform</span></code></td>
 </tr>
 </table>
 
@@ -13507,9 +13515,19 @@ as arguments to the resolved command.</p>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 <td><p><span class="tag">Optional</span> Preferred launch target for this game, skipping the target picker.
 Matched against manifest action names first, then against target
-paths (relative to the install folder); the first match in host
-preference order wins. If it matches no target (e.g. it went stale
-after a game update), the normal selection behavior applies.</p>
+paths (relative to the install folder); the first match wins. If it
+matches no target (e.g. it went stale after a game update), the
+normal selection behavior applies.</p>
+</td>
+</tr>
+<tr>
+<td><code>runner</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p><span class="tag">Optional</span> Name of the runner to launch this game through, one of those its
+launch target lists (see <code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span></code>). If a target that needs a
+runner doesn&rsquo;t list it (e.g. the runner was uninstalled), the
+launch fails with CodeLaunchRunnerNotAvailable. It has no effect on
+a target that lists no runners.</p>
 </td>
 </tr>
 </table>
@@ -13546,6 +13564,10 @@ after a game update), the normal selection behavior applies.</p>
 </tr>
 <tr>
 <td><code>launchTarget</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>runner</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 </table>
@@ -14874,6 +14896,18 @@ LaunchParams.allowedStrategies</p>
 </td>
 </tr>
 <tr>
+<td><code>5003</code></td>
+<td><p>The runner requested via LaunchParams.runner or the cave&rsquo;s runner
+setting is not one the selected launch target can be run through</p>
+</td>
+</tr>
+<tr>
+<td><code>5004</code></td>
+<td><p>The launch is sandboxed, and the sandbox can&rsquo;t be used with the
+runner the launch goes through</p>
+</td>
+</tr>
+<tr>
 <td><code>6000</code></td>
 <td><p>Java Runtime Environment is required to launch this title.</p>
 </td>
@@ -14979,6 +15013,12 @@ Call <code class="typename"><span class="type" data-tip-selector="#PublishSteamS
 </tr>
 <tr>
 <td><code>5002</code></td>
+</tr>
+<tr>
+<td><code>5003</code></td>
+</tr>
+<tr>
+<td><code>5004</code></td>
 </tr>
 <tr>
 <td><code>6000</code></td>

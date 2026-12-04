@@ -262,19 +262,28 @@ func (p placement) applyTo(target *butlerd.LaunchTarget) {
 	target.Host = butlerd.LaunchHost{Runtime: p.runtime}
 	target.Runners = nil
 	for _, runner := range p.runners {
-		target.Runners = append(target.Runners, butlerd.LaunchRunner{Name: runner.Name, Platform: runner.Platform})
+		target.Runners = append(target.Runners, butlerd.LaunchRunner{Name: runner.Name})
 	}
 }
 
-// runnerForTarget finds the runner a target is launched through: its
-// first one, or for a sandboxed launch the first one the sandbox can be
-// put around, if it has any. It is nil for a target the machine runs
-// itself.
-func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner, sandbox bool) (*manager.Runner, error) {
-	if len(target.Runners) == 0 {
-		return nil, nil
+// runnerForTarget finds the runner a target is launched through. A runner
+// requested for this launch has to be one of the target's, or the launch
+// fails. So does the cave's saved one, for a target that needs a runner.
+// With neither it is the target's first, and nil for a target the machine
+// runs itself. A sandboxed launch fails if the sandbox can't be put around
+// the runner.
+func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner, requested string, saved string, sandbox bool) (*manager.Runner, error) {
+	runner, err := pickRunner(target, runners, requested, saved)
+	if err != nil {
+		return nil, err
 	}
+	if runner != nil && sandbox && runner.OwnContainer {
+		return nil, errors.WithStack(butlerd.CodeLaunchRunnerNoSandbox)
+	}
+	return runner, nil
+}
 
+func pickRunner(target *butlerd.LaunchTarget, runners []manager.Runner, requested string, saved string) (*manager.Runner, error) {
 	var found []*manager.Runner
 	for _, wanted := range target.Runners {
 		for _, runner := range runners {
@@ -284,16 +293,24 @@ func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner, san
 			}
 		}
 	}
-	if len(found) == 0 {
-		return nil, errors.Errorf("launch target needs runner (%s), which was not found", target.Runners[0].Name)
-	}
 
-	if sandbox {
+	if requested == "" && len(target.Runners) > 0 {
+		requested = saved
+	}
+	if requested != "" {
 		for _, runner := range found {
-			if !runner.OwnContainer {
+			if runner.Name == requested {
 				return runner, nil
 			}
 		}
+		return nil, errors.WithStack(butlerd.CodeLaunchRunnerNotAvailable)
+	}
+
+	if len(target.Runners) == 0 {
+		return nil, nil
+	}
+	if len(found) == 0 {
+		return nil, errors.Errorf("launch target needs runner (%s), which was not found", target.Runners[0].Name)
 	}
 	return found[0], nil
 }

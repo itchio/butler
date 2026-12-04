@@ -226,16 +226,12 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			}
 		}
 
-		runner, err := runnerForTarget(target, runners, sandbox)
+		runner, err := runnerForTarget(target, runners, params.Runner, settings.Runner, sandbox)
 		if err != nil {
 			return err
 		}
 		if runner != nil {
 			consumer.Infof("Launching through (%s)", runner.Wrapper.WrapperBinary)
-			if sandbox && runner.OwnContainer {
-				consumer.Warnf("Not using the sandbox: (%s) runs games in a container of its own", runner.Name)
-				sandbox = false
-			}
 		}
 
 		tracksSession := launcherTracksSession(launcher)

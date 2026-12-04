@@ -20,6 +20,10 @@ var codeMessages = map[Code]string{
 
 	CodeLaunchStrategyNotAllowed: "This title cannot be launched by this client.",
 
+	CodeLaunchRunnerNotAvailable: "The requested runner is not available for this launch target.",
+
+	CodeLaunchRunnerNoSandbox: "The sandbox can't be used with the runner this title is launched through.",
+
 	CodeJavaRuntimeNeeded: "Java Runtime Environment is required to launch this title.",
 
 	CodeNetworkDisconnected: "There is no Internet connection",

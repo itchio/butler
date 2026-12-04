@@ -1889,11 +1889,19 @@ type CaveSettings struct {
 
 	// Preferred launch target for this game, skipping the target picker.
 	// Matched against manifest action names first, then against target
-	// paths (relative to the install folder); the first match in host
-	// preference order wins. If it matches no target (e.g. it went stale
-	// after a game update), the normal selection behavior applies.
+	// paths (relative to the install folder); the first match wins. If it
+	// matches no target (e.g. it went stale after a game update), the
+	// normal selection behavior applies.
 	// @optional
 	LaunchTarget string `json:"launchTarget,omitempty"`
+
+	// Name of the runner to launch this game through, one of those its
+	// launch target lists (see @@LaunchRunner). If a target that needs a
+	// runner doesn't list it (e.g. the runner was uninstalled), the
+	// launch fails with CodeLaunchRunnerNotAvailable. It has no effect on
+	// a target that lists no runners.
+	// @optional
+	Runner string `json:"runner,omitempty"`
 }
 
 type InstallLocationSummary struct {
@@ -3505,6 +3513,15 @@ type LaunchParams struct {
 	// @optional
 	Target string `json:"target,omitempty"`
 
+	// Name of the runner to launch through, one of those the launch
+	// target lists (see @@LaunchRunner). Takes precedence over the runner
+	// cave setting. If the target doesn't list it, the launch fails with
+	// CodeLaunchRunnerNotAvailable. A sandboxed launch through a runner
+	// the sandbox can't be used with fails with CodeLaunchRunnerNoSandbox,
+	// whichever way the runner was chosen.
+	// @optional
+	Runner string `json:"runner,omitempty"`
+
 	// Profile whose account receives gameplay-session updates. When zero,
 	// Butler resolves any suitable profile (legacy behavior).
 	// @optional
@@ -4112,6 +4129,14 @@ const (
 	// The selected target's strategy is not in
 	// LaunchParams.allowedStrategies
 	CodeLaunchStrategyNotAllowed Code = 5002
+
+	// The runner requested via LaunchParams.runner or the cave's runner
+	// setting is not one the selected launch target can be run through
+	CodeLaunchRunnerNotAvailable Code = 5003
+
+	// The launch is sandboxed, and the sandbox can't be used with the
+	// runner the launch goes through
+	CodeLaunchRunnerNoSandbox Code = 5004
 
 	// Java Runtime Environment is required to launch this title.
 	CodeJavaRuntimeNeeded Code = 6000

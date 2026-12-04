@@ -2933,6 +2933,12 @@
             "optional": true
           },
           {
+            "name": "runner",
+            "doc": "Name of the runner to launch through, one of those the launch\ntarget lists (see @@LaunchRunner). Takes precedence over the runner\ncave setting. If the target doesn't list it, the launch fails with\nCodeLaunchRunnerNotAvailable. A sandboxed launch through a runner\nthe sandbox can't be used with fails with CodeLaunchRunnerNoSandbox,\nwhichever way the runner was chosen.",
+            "type": "string",
+            "optional": true
+          },
+          {
             "name": "profileId",
             "doc": "Profile whose account receives gameplay-session updates. When zero,\nButler resolves any suitable profile (legacy behavior).",
             "type": "number",
@@ -4520,7 +4526,7 @@
         },
         {
           "name": "runners",
-          "doc": "What can run this target when the machine doesn't run it itself,\npreferred first. Empty when the machine runs it.",
+          "doc": "What this target can be run through when the machine doesn't run\nit by itself, preferred first. Empty when the machine runs it.",
           "type": "LaunchRunner[]"
         },
         {
@@ -4543,17 +4549,12 @@
     },
     {
       "name": "LaunchRunner",
-      "doc": "Something that runs executables built for another platform, like wine\nruns windows ones.",
+      "doc": "Something a launch target is run through because the machine can't run\nit by itself, like wine for a windows executable. What kind of target\nit is for is told by the target's own strategy and candidate.",
       "fields": [
         {
           "name": "name",
-          "doc": "Identifies the runner, for example \"wine\"",
+          "doc": "Identifies the runner, for example \"wine\". This is the name a\ncave's runner setting takes.",
           "type": "string"
-        },
-        {
-          "name": "platform",
-          "doc": "The platform whose executables it runs",
-          "type": "Platform"
         }
       ]
     },
@@ -5629,7 +5630,13 @@
         },
         {
           "name": "launchTarget",
-          "doc": "Preferred launch target for this game, skipping the target picker.\nMatched against manifest action names first, then against target\npaths (relative to the install folder); the first match in host\npreference order wins. If it matches no target (e.g. it went stale\nafter a game update), the normal selection behavior applies.",
+          "doc": "Preferred launch target for this game, skipping the target picker.\nMatched against manifest action names first, then against target\npaths (relative to the install folder); the first match wins. If it\nmatches no target (e.g. it went stale after a game update), the\nnormal selection behavior applies.",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "runner",
+          "doc": "Name of the runner to launch this game through, one of those its\nlaunch target lists (see @@LaunchRunner). If a target that needs a\nrunner doesn't list it (e.g. the runner was uninstalled), the\nlaunch fails with CodeLaunchRunnerNotAvailable. It has no effect on\na target that lists no runners.",
           "type": "string",
           "optional": true
         }
@@ -9163,6 +9170,16 @@
           "name": "LaunchStrategyNotAllowed",
           "doc": "The selected target's strategy is not in\nLaunchParams.allowedStrategies",
           "value": 5002
+        },
+        {
+          "name": "LaunchRunnerNotAvailable",
+          "doc": "The runner requested via LaunchParams.runner or the cave's runner\nsetting is not one the selected launch target can be run through",
+          "value": 5003
+        },
+        {
+          "name": "LaunchRunnerNoSandbox",
+          "doc": "The launch is sandboxed, and the sandbox can't be used with the\nrunner the launch goes through",
+          "value": 5004
         },
         {
           "name": "JavaRuntimeNeeded",

@@ -20,8 +20,8 @@ type LaunchTarget struct {
 	// candidate.
 	Host LaunchHost `json:"host"`
 
-	// What can run this target when the machine doesn't run it itself,
-	// preferred first. Empty when the machine runs it.
+	// What this target can be run through when the machine doesn't run
+	// it by itself, preferred first. Empty when the machine runs it.
 	Runners []LaunchRunner `json:"runners"`
 
 	// Detailed launch strategy
@@ -33,14 +33,13 @@ type LaunchHost struct {
 	Runtime ox.Runtime `json:"runtime"`
 }
 
-// Something that runs executables built for another platform, like wine
-// runs windows ones.
+// Something a launch target is run through because the machine can't run
+// it by itself, like wine for a windows executable. What kind of target
+// it is for is told by the target's own strategy and candidate.
 type LaunchRunner struct {
-	// Identifies the runner, for example "wine"
+	// Identifies the runner, for example "wine". This is the name a
+	// cave's runner setting takes.
 	Name string `json:"name"`
-
-	// The platform whose executables it runs
-	Platform ox.Platform `json:"platform"`
 }
 
 type StrategyResult struct {

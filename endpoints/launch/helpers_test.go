@@ -2,6 +2,7 @@ package launch
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -507,7 +508,7 @@ func TestResolveTargets_SeveralRunners(t *testing.T) {
 		t.Fatalf("expected both runners, preferred first, got %v", names)
 	}
 
-	runner, err := runnerForTarget(targets[0], runners, false)
+	runner, err := runnerForTarget(targets[0], runners, "", "", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -516,11 +517,51 @@ func TestResolveTargets_SeveralRunners(t *testing.T) {
 	}
 
 	runners[0].OwnContainer = true
-	runner, err = runnerForTarget(targets[0], runners, true)
-	if err != nil {
-		t.Fatal(err)
+	_, err = runnerForTarget(targets[0], runners, "", "", true)
+	if !errors.Is(err, butlerd.CodeLaunchRunnerNoSandbox) {
+		t.Fatalf("expected a sandboxed launch not to switch runners but fail, got %v", err)
 	}
-	if runner == nil || runner.Name != "wine" {
-		t.Fatalf("expected a sandboxed launch to go through a runner the sandbox works with, got %+v", runner)
+	runner, err = runnerForTarget(targets[0], runners, "wine", "", true)
+	if err != nil || runner.Name != "wine" {
+		t.Fatalf("expected a sandboxed launch through wine, got %+v, %v", runner, err)
+	}
+
+	// the launch's own request, then the cave's saved choice
+	for _, tc := range []struct {
+		requested, saved, want string
+	}{
+		{"", "wine", "wine"},
+		{"wine", "", "wine"},
+		{"umu", "wine", "umu"},
+		{"wine", "retroarch", "wine"},
+	} {
+		runner, err = runnerForTarget(targets[0], runners, tc.requested, tc.saved, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if runner == nil || runner.Name != tc.want {
+			t.Fatalf("requested (%s), saved (%s): expected (%s), got %+v", tc.requested, tc.saved, tc.want, runner)
+		}
+	}
+
+	// a request that can't be met fails, whatever is saved
+	notAvailable := func(target *butlerd.LaunchTarget, requested string) {
+		t.Helper()
+		_, err := runnerForTarget(target, runners, requested, "wine", false)
+		if !errors.Is(err, butlerd.CodeLaunchRunnerNotAvailable) {
+			t.Fatalf("requesting (%s): expected CodeLaunchRunnerNotAvailable, got %v", requested, err)
+		}
+	}
+	notAvailable(targets[0], "retroarch")
+	notAvailable(&butlerd.LaunchTarget{}, "wine")
+
+	_, err = runnerForTarget(targets[0], runners, "", "retroarch", false)
+	if !errors.Is(err, butlerd.CodeLaunchRunnerNotAvailable) {
+		t.Fatalf("expected a saved runner the target doesn't have to fail, got %v", err)
+	}
+	// the saved runner is for the cave's targets that need one
+	runner, err = runnerForTarget(&butlerd.LaunchTarget{}, runners, "", "wine", false)
+	if err != nil || runner != nil {
+		t.Fatalf("expected a target the machine runs to ignore the saved runner, got %+v, %v", runner, err)
 	}
 }
