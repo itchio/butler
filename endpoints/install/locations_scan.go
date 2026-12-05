@@ -151,6 +151,9 @@ func (sc *scanContext) Do() error {
 
 	rc.StartProgress()
 	for i, t := range sc.tasks {
+		if rc.Ctx.Err() != nil {
+			break
+		}
 		consumer.Progress(float64(i) / float64(len(sc.tasks)))
 		err := sc.importLegacyCave(t.legacyCave, t.files)
 		if err != nil {
@@ -158,6 +161,10 @@ func (sc *scanContext) Do() error {
 		}
 	}
 	rc.EndProgress()
+
+	if err := rc.Ctx.Err(); err != nil {
+		return errors.WithStack(err)
+	}
 
 	consumer.Statf("Scanned %d entries in %s", sc.numScanned, time.Since(startTime))
 	consumer.Statf("Found %d caves to import", len(sc.newByID))
@@ -248,6 +255,9 @@ func (sc *scanContext) DoInstallLocations() error {
 	for _, il := range sc.installLocations {
 		consumer.Opf("Scanning install location %s...", il.Path)
 		err := sc.DoInstallLocation(il)
+		if ctxErr := sc.rc.Ctx.Err(); ctxErr != nil {
+			return errors.WithStack(ctxErr)
+		}
 		if err != nil {
 			consumer.Warnf("Could not process install location %s: %+v", il.Path, err)
 			consumer.Infof("Skipping...")
@@ -365,6 +375,9 @@ func (sc *scanContext) DoInstallLocation(il *models.InstallLocation) error {
 	}
 
 	for _, entry := range entries {
+		if err := rc.Ctx.Err(); err != nil {
+			return errors.WithStack(err)
+		}
 		err := handleEntry(entry)
 		if err != nil {
 			consumer.Errorf("While handling entry %s: %s", entry.Name(), err.Error())
