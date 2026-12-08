@@ -54,3 +54,29 @@ func MustPreloadGamesSales(conn *sqlite.Conn, games []*itchio.Game) {
 		}
 	}
 }
+
+// MustPruneGamesSales cleans up cached sales for input games. Should only be
+// used with row results from API endpoints that return a sale attribute on the
+// game
+func MustPruneGamesSales(conn *sqlite.Conn, games []*itchio.Game) {
+	var gameIDs []interface{}
+	var keptSaleIDs []interface{}
+	for _, g := range games {
+		if g == nil {
+			continue
+		}
+		gameIDs = append(gameIDs, g.ID)
+		if g.Sale != nil {
+			keptSaleIDs = append(keptSaleIDs, g.Sale.ID)
+		}
+	}
+	if len(gameIDs) == 0 {
+		return
+	}
+
+	cond := builder.Cond(builder.In("game_id", gameIDs...))
+	if len(keptSaleIDs) > 0 {
+		cond = builder.And(cond, builder.NotIn("id", keptSaleIDs...))
+	}
+	MustDelete(conn, &itchio.Sale{}, cond)
+}

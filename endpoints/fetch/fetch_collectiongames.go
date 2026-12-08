@@ -62,6 +62,12 @@ func LazyFetchCollectionGames(rc *butlerd.RequestContext, params lazyfetch.Profi
 						),
 					),
 				)
+
+				var pageGameRecords []*itchio.Game
+				for _, cg := range pageGames {
+					pageGameRecords = append(pageGameRecords, cg.Game)
+				}
+				models.MustPruneGamesSales(conn, pageGameRecords)
 			})
 
 			for _, cg := range pageGames {

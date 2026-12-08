@@ -36,6 +36,7 @@ func FetchGame(rc *butlerd.RequestContext, params butlerd.FetchGameParams) (*but
 				hades.Assoc("User"),
 				hades.Assoc("Embed"),
 			)
+			models.MustPruneGamesSales(conn, []*itchio.Game{gameRes.Game})
 		})
 	})
 
