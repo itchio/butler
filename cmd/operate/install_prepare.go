@@ -4,7 +4,6 @@ import (
 	"io"
 	"time"
 
-	"github.com/itchio/butler/butlerd"
 	itchio "github.com/itchio/go-itchio"
 	"github.com/itchio/headway/united"
 	"github.com/itchio/httpkit/eos"
@@ -188,17 +187,22 @@ func InstallPrepare(oc *OperationContext, meta *MetaSubcontext, isub *InstallSub
 	file, err := eos.Open(oc.Ctx(), installSourceURL, option.WithConsumer(consumer))
 	consumer.Infof("(opening file took %s)", time.Since(beforeOpen))
 	if err != nil {
+		if params.Upload.Storage == itchio.UploadStorageExternal {
+			err = ExternalOpenError(consumer, params.Upload.Host, err)
+		}
 		return errors.WithStack(err)
 	}
 	res.File = file
 	defer file.Close()
 
 	if params.Upload.Storage == itchio.UploadStorageExternal {
-		consumer.Warnf("Dealing with an external upload (from %s), all bets are off.", params.Upload.Host)
+		consumer.Infof("Dealing with an external upload (from %s)", params.Upload.Host)
 
-		if IsBadExternalHost(params.Upload.Host) {
-			consumer.Warnf("Host (%s) is known not to work, failing early.", params.Upload.Host)
-			return errors.WithStack(butlerd.CodeUnsupportedHost)
+		if !istate.IsAvailableLocally {
+			err := CheckExternalSource(consumer, params.Upload.Host, file)
+			if err != nil {
+				return err
+			}
 		}
 
 		if !allowDownloads {

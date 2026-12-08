@@ -135,11 +135,6 @@ func getPlanInfo(rc *butlerd.RequestContext, conn *sqlite.Conn, upload *itchio.U
 	info.Build = upload.Build
 	operate.LogUpload(consumer, upload, upload.Build)
 
-	if upload.Storage == itchio.UploadStorageExternal && operate.IsBadExternalHost(upload.Host) {
-		setInfoError(errors.WithStack(butlerd.CodeUnsupportedHost))
-		return info, nil
-	}
-
 	sessionID := downloadSessionID
 	if sessionID == "" {
 		sessionID = uuid.New().String()
@@ -161,10 +156,21 @@ func getPlanInfo(rc *butlerd.RequestContext, conn *sqlite.Conn, upload *itchio.U
 	file, err := eos.Open(rc.Ctx, sourceURL, option.WithConsumer(consumer))
 	consumer.Infof("(opening file took %s)", time.Since(beforeOpen))
 	if err != nil {
+		if upload.Storage == itchio.UploadStorageExternal {
+			err = operate.ExternalOpenError(consumer, upload.Host, err)
+		}
 		setInfoError(errors.WithStack(err))
 		return info, nil
 	}
 	defer file.Close()
+
+	if upload.Storage == itchio.UploadStorageExternal {
+		err := operate.CheckExternalSource(consumer, upload.Host, file)
+		if err != nil {
+			setInfoError(err)
+			return info, nil
+		}
+	}
 
 	if err := checkCancelled(rc.Ctx); err != nil {
 		return nil, err
