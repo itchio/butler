@@ -125,7 +125,11 @@ func handleAutoPrereqsWindows(params launch.LauncherParams, h prereqs.Handler) (
 		if strings.HasSuffix(strings.ToLower(fe.Path), ".exe") {
 			c, err := params.SniffFile(fe)
 			if err != nil {
-				return nil, errors.WithStack(err)
+				consumer.Warnf("For auto prereqs: could not sniff (%s): %v", fe.Path, err)
+				continue
+			}
+			if c == nil {
+				continue
 			}
 
 			err = handleCandidate(c)
