@@ -291,7 +291,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		exitCode, signal, err := interpretRunError(run.Run())
 		messages.LaunchExited.Notify(params.RequestContext, butlerd.LaunchExitedNotification{})
 		if err != nil {
-			return err
+			return errors.WithStack(startError(err, runtime.GOOS, params.FullTargetPath, params.Sandbox))
 		}
 
 		runDuration := time.Since(startTime)
@@ -320,7 +320,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			if runDuration.Seconds() > 10 {
 				consumer.Warnf("That's after running for %s, ignoring non-zero exit code", runDuration)
 			} else {
-				return errors.New(msg)
+				return errors.WithStack(exitError(msg, signedExitCode, signal, runtime.GOOS))
 			}
 		}
 

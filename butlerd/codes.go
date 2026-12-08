@@ -24,6 +24,14 @@ var codeMessages = map[Code]string{
 
 	CodeLaunchRunnerNoSandbox: "The sandbox can't be used with the runner this title is launched through.",
 
+	CodeLaunchBlocked: "The operating system blocked this game from running.",
+
+	CodeLaunchElevationRequired: "This game has to be run as administrator.",
+
+	CodeLaunchBadExecutable: "This game's executable can't run on this computer. It may be made for a different system or processor.",
+
+	CodeLaunchExitedWithError: "The game failed to start or stopped right away.",
+
 	CodeJavaRuntimeNeeded: "Java Runtime Environment is required to launch this title.",
 
 	CodeNetworkDisconnected: "There is no Internet connection",

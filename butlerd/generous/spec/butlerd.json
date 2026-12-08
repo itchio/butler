@@ -9182,6 +9182,26 @@
           "value": 5004
         },
         {
+          "name": "LaunchBlocked",
+          "doc": "The operating system refused to start the executable: Smart App\nControl, an antivirus, or missing permissions",
+          "value": 5005
+        },
+        {
+          "name": "LaunchElevationRequired",
+          "doc": "The executable has to be run as administrator",
+          "value": 5006
+        },
+        {
+          "name": "LaunchBadExecutable",
+          "doc": "The executable can't run on this machine: wrong architecture, or\nnot a program at all",
+          "value": 5007
+        },
+        {
+          "name": "LaunchExitedWithError",
+          "doc": "The launch ended with a non-zero exit code or a signal right after\nit started. The process can be the game or what runs it",
+          "value": 5008
+        },
+        {
           "name": "JavaRuntimeNeeded",
           "doc": "Java Runtime Environment is required to launch this title.",
           "value": 6000

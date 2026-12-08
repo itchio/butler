@@ -4138,6 +4138,21 @@ const (
 	// runner the launch goes through
 	CodeLaunchRunnerNoSandbox Code = 5004
 
+	// The operating system refused to start the executable: Smart App
+	// Control, an antivirus, or missing permissions
+	CodeLaunchBlocked Code = 5005
+
+	// The executable has to be run as administrator
+	CodeLaunchElevationRequired Code = 5006
+
+	// The executable can't run on this machine: wrong architecture, or
+	// not a program at all
+	CodeLaunchBadExecutable Code = 5007
+
+	// The launch ended with a non-zero exit code or a signal right after
+	// it started. The process can be the game or what runs it
+	CodeLaunchExitedWithError Code = 5008
+
 	// Java Runtime Environment is required to launch this title.
 	CodeJavaRuntimeNeeded Code = 6000
 

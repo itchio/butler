@@ -14908,6 +14908,29 @@ runner the launch goes through</p>
 </td>
 </tr>
 <tr>
+<td><code>5005</code></td>
+<td><p>The operating system refused to start the executable: Smart App
+Control, an antivirus, or missing permissions</p>
+</td>
+</tr>
+<tr>
+<td><code>5006</code></td>
+<td><p>The executable has to be run as administrator</p>
+</td>
+</tr>
+<tr>
+<td><code>5007</code></td>
+<td><p>The executable can&rsquo;t run on this machine: wrong architecture, or
+not a program at all</p>
+</td>
+</tr>
+<tr>
+<td><code>5008</code></td>
+<td><p>The launch ended with a non-zero exit code or a signal right after
+it started. The process can be the game or what runs it</p>
+</td>
+</tr>
+<tr>
 <td><code>6000</code></td>
 <td><p>Java Runtime Environment is required to launch this title.</p>
 </td>
@@ -15019,6 +15042,18 @@ Call <code class="typename"><span class="type" data-tip-selector="#PublishSteamS
 </tr>
 <tr>
 <td><code>5004</code></td>
+</tr>
+<tr>
+<td><code>5005</code></td>
+</tr>
+<tr>
+<td><code>5006</code></td>
+</tr>
+<tr>
+<td><code>5007</code></td>
+</tr>
+<tr>
+<td><code>5008</code></td>
 </tr>
 <tr>
 <td><code>6000</code></td>
