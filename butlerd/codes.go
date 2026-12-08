@@ -14,6 +14,16 @@ var codeMessages = map[Code]string{
 
 	CodeUnsupportedHost: "This title is hosted on an incompatible third-party website",
 
+	CodeInstallBadArchive: "This download is an archive that can't be extracted.",
+
+	CodeInstallDiskFull: "There is not enough free disk space to install this.",
+
+	CodeInstallAccessDenied: "Access was denied to a file during the install.",
+
+	CodeInstallBlockedByAntivirus: "Your antivirus blocked a file from this download.",
+
+	CodeInstallUploadGone: "This file is no longer available. Its developer may have replaced or removed it.",
+
 	CodeNoLaunchCandidates: "Nothing that can be launched was found.",
 
 	CodeLaunchTargetNotFound: "The requested launch target was not found.",

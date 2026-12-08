@@ -18,6 +18,7 @@ require (
 	github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151
 	github.com/itchio/boar v0.0.0-20261208214701-9d85f5b0b554
 	github.com/itchio/dash v0.0.0-20261129183547-d36066f61390
+	github.com/itchio/dmcunrar-go v0.0.0-20260424162333-44c84bdd19dc
 	github.com/itchio/fresh-steamer v0.0.0-20260910204833-384b262158c8
 	github.com/itchio/go-itchio v0.0.0-20261116220851-51030e31bd10
 	github.com/itchio/hades v0.0.0-20261124000336-baaa1545a757
@@ -82,7 +83,6 @@ require (
 	github.com/gorilla/handlers v1.5.2 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
 	github.com/hashicorp/golang-lru v1.0.2 // indirect
-	github.com/itchio/dmcunrar-go v0.0.0-20260424162333-44c84bdd19dc // indirect
 	github.com/itchio/dskompress v0.0.0-20190702113811-5e6f499be697 // indirect
 	github.com/itchio/go-brotli v0.0.0-20261025215007-eae0c1b3416b // indirect
 	github.com/itchio/kompress v0.0.0-20200301155538-5c2eecce9e51 // indirect

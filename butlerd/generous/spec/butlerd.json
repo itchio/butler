@@ -9157,6 +9157,31 @@
           "value": 3001
         },
         {
+          "name": "InstallBadArchive",
+          "doc": "The download is an archive we can't extract: password protected,\ncompressed in a way that isn't supported, or with unsafe paths",
+          "value": 3002
+        },
+        {
+          "name": "InstallDiskFull",
+          "doc": "The disk ran out of space during an install",
+          "value": 3003
+        },
+        {
+          "name": "InstallAccessDenied",
+          "doc": "A file or folder could not be written during an install because\naccess was denied",
+          "value": 3004
+        },
+        {
+          "name": "InstallBlockedByAntivirus",
+          "doc": "An antivirus blocked or removed a file during an install",
+          "value": 3005
+        },
+        {
+          "name": "InstallUploadGone",
+          "doc": "The upload was deleted or replaced by its developer",
+          "value": 3006
+        },
+        {
           "name": "NoLaunchCandidates",
           "doc": "Nothing that can be launched was found",
           "value": 5000

@@ -106,6 +106,7 @@ func getPlanInfo(rc *butlerd.RequestContext, conn *sqlite.Conn, upload *itchio.U
 	info := &butlerd.InstallPlanInfo{}
 
 	setInfoError := func(err error) {
+		err = operate.InstallError(err)
 		consumer.Errorf("Planning failed: %+v", err)
 		info.Error = fmt.Sprintf("%+v", err)
 		if be, ok := butlerd.AsButlerdError(err); ok {

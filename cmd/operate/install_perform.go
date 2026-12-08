@@ -40,7 +40,7 @@ func InstallPerform(ctx context.Context, rc *butlerd.RequestContext, performPara
 	res, err := doInstallPerform(oc, meta)
 	if err != nil {
 		oc.Consumer().Errorf("%+v", err)
-		return nil, errors.WithStack(err)
+		return nil, errors.WithStack(InstallError(err))
 	}
 
 	oc.Retire()

@@ -57,6 +57,52 @@ func (re *RpcError) Error() string {
 	return fmt.Sprintf("RPC error %d: %s", re.Code, re.Message)
 }
 
+// CodedError gives an error a code and a message for the client. Error()
+// keeps the original text for the log. Message defaults to the code's own
+type CodedError struct {
+	Code    Code
+	Message string
+	Data    map[string]interface{}
+	Err     error
+}
+
+var _ Error = (*CodedError)(nil)
+
+func (ce *CodedError) Error() string {
+	if ce.Err == nil {
+		return ce.RpcErrorMessage()
+	}
+	return ce.Err.Error()
+}
+
+// Format lets %+v print the stack trace Err carries
+func (ce *CodedError) Format(s fmt.State, verb rune) {
+	if f, ok := ce.Err.(fmt.Formatter); ok {
+		f.Format(s, verb)
+		return
+	}
+	fmt.Fprintf(s, fmt.FormatString(s, verb), ce.Error())
+}
+
+func (ce *CodedError) Unwrap() error {
+	return ce.Err
+}
+
+func (ce *CodedError) RpcErrorCode() int64 {
+	return int64(ce.Code)
+}
+
+func (ce *CodedError) RpcErrorMessage() string {
+	if ce.Message == "" {
+		return ce.Code.RpcErrorMessage()
+	}
+	return ce.Message
+}
+
+func (ce *CodedError) RpcErrorData() map[string]interface{} {
+	return ce.Data
+}
+
 //
 
 type causer interface {

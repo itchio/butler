@@ -14879,6 +14879,33 @@ can be part of an issue report if something goes wrong.</p>
 </td>
 </tr>
 <tr>
+<td><code>3002</code></td>
+<td><p>The download is an archive we can&rsquo;t extract: password protected,
+compressed in a way that isn&rsquo;t supported, or with unsafe paths</p>
+</td>
+</tr>
+<tr>
+<td><code>3003</code></td>
+<td><p>The disk ran out of space during an install</p>
+</td>
+</tr>
+<tr>
+<td><code>3004</code></td>
+<td><p>A file or folder could not be written during an install because
+access was denied</p>
+</td>
+</tr>
+<tr>
+<td><code>3005</code></td>
+<td><p>An antivirus blocked or removed a file during an install</p>
+</td>
+</tr>
+<tr>
+<td><code>3006</code></td>
+<td><p>The upload was deleted or replaced by its developer</p>
+</td>
+</tr>
+<tr>
 <td><code>5000</code></td>
 <td><p>Nothing that can be launched was found</p>
 </td>
@@ -15027,6 +15054,21 @@ Call <code class="typename"><span class="type" data-tip-selector="#PublishSteamS
 </tr>
 <tr>
 <td><code>3001</code></td>
+</tr>
+<tr>
+<td><code>3002</code></td>
+</tr>
+<tr>
+<td><code>3003</code></td>
+</tr>
+<tr>
+<td><code>3004</code></td>
+</tr>
+<tr>
+<td><code>3005</code></td>
+</tr>
+<tr>
+<td><code>3006</code></td>
 </tr>
 <tr>
 <td><code>5000</code></td>

@@ -4119,6 +4119,23 @@ const (
 	// This title is hosted on an incompatible third-party website
 	CodeUnsupportedHost Code = 3001
 
+	// The download is an archive we can't extract: password protected,
+	// compressed in a way that isn't supported, or with unsafe paths
+	CodeInstallBadArchive Code = 3002
+
+	// The disk ran out of space during an install
+	CodeInstallDiskFull Code = 3003
+
+	// A file or folder could not be written during an install because
+	// access was denied
+	CodeInstallAccessDenied Code = 3004
+
+	// An antivirus blocked or removed a file during an install
+	CodeInstallBlockedByAntivirus Code = 3005
+
+	// The upload was deleted or replaced by its developer
+	CodeInstallUploadGone Code = 3006
+
 	// Nothing that can be launched was found
 	CodeNoLaunchCandidates Code = 5000
 

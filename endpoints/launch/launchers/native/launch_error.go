@@ -9,40 +9,6 @@ import (
 	"github.com/itchio/butler/butlerd"
 )
 
-// launchError is a launch failure the user can act on. Error() keeps the
-// original text for the log, the client gets code, message and data
-type launchError struct {
-	code    butlerd.Code
-	message string
-	data    map[string]interface{}
-	err     error
-}
-
-var _ butlerd.Error = (*launchError)(nil)
-
-func (le *launchError) Error() string {
-	return le.err.Error()
-}
-
-func (le *launchError) Unwrap() error {
-	return le.err
-}
-
-func (le *launchError) RpcErrorCode() int64 {
-	return int64(le.code)
-}
-
-func (le *launchError) RpcErrorMessage() string {
-	if le.message == "" {
-		return le.code.RpcErrorMessage()
-	}
-	return le.message
-}
-
-func (le *launchError) RpcErrorData() map[string]interface{} {
-	return le.data
-}
-
 // windows error numbers CreateProcess fails with
 const (
 	winAccessDenied           syscall.Errno = 5
@@ -125,7 +91,7 @@ func startError(err error, goos string, target string, sandbox bool) error {
 		data["reason"] = reason
 	}
 
-	return &launchError{code: code, message: message, data: data, err: err}
+	return &butlerd.CodedError{Code: code, Message: message, Data: data, Err: err}
 }
 
 // exitError is for a launch that ended with a non-zero code or a signal
@@ -147,10 +113,10 @@ func exitError(logMessage string, exitCode int64, signal syscall.Signal, goos st
 		message = fmt.Sprintf("The game failed to start or stopped right away (exit code %d).", exitCode)
 	}
 
-	return &launchError{
-		code:    butlerd.CodeLaunchExitedWithError,
-		message: message,
-		data:    data,
-		err:     errors.New(logMessage),
+	return &butlerd.CodedError{
+		Code:    butlerd.CodeLaunchExitedWithError,
+		Message: message,
+		Data:    data,
+		Err:     errors.New(logMessage),
 	}
 }

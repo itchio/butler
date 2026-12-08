@@ -83,6 +83,10 @@ func CheckExternalSource(consumer *state.Consumer, host string, file eos.File) e
 // ExternalOpenError returns CodeUnsupportedHost when the server refused the
 // request. Should only be used with an error from opening an external upload
 func ExternalOpenError(consumer *state.Consumer, host string, err error) error {
+	if isUploadGone(err) {
+		return &butlerd.CodedError{Code: butlerd.CodeInstallUploadGone, Err: err}
+	}
+
 	cause := errors.Cause(err)
 
 	// itchfs renews the URL on a 400 or 403 until it gives up

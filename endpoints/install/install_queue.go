@@ -263,7 +263,7 @@ func InstallQueue(rc *butlerd.RequestContext, queueParams butlerd.InstallQueuePa
 		})
 		if err != nil {
 			oc.Retire()
-			return nil, errors.WithStack(err)
+			return nil, errors.WithStack(operate.InstallError(err))
 		}
 
 	}
