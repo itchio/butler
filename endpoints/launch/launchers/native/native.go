@@ -138,7 +138,9 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 	fullTargetPath := params.FullTargetPath
 	args := params.Args
 
+	var runnerName string
 	if params.Runner != nil {
+		runnerName = params.Runner.Name
 		var dir string
 		fullTargetPath, args, dir = params.Runner.Command(fullTargetPath, args)
 		if dir != "" {
@@ -166,6 +168,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			args = append([]string{name}, args...)
 			name = "love"
 			fullTargetPath = "love"
+			runnerName = ""
 			consumer.Infof("We're launching a .love bundle, trying to execute with love runtime")
 		case dash.FlavorJar:
 			javaPath, err := exec.LookPath("java")
@@ -176,9 +179,12 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			args = append([]string{"-jar", name}, args...)
 			name = "java"
 			fullTargetPath = javaPath
+			runnerName = ""
 			consumer.Infof("We're launching a .jar, trying to execute with Java runtime")
 		}
 	}
+
+	runtimePath := fullTargetPath
 
 	var commandEnvironmentOverrides []string
 	fullTargetPath, args, envMap, commandEnvironmentOverrides, err = butlerd.ApplyCommandTemplate(
@@ -274,6 +280,8 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		return sandboxNotAvailableError("firejail")
 	}
 
+	wrapper := launchWrapper(runtime.GOOS, params.Sandbox, runnerName, fullTargetPath != runtimePath, fullTargetPath, params.InstallFolder)
+
 	run, err := runner.GetRunner(runParams)
 	if err != nil {
 		return errors.WithStack(err)
@@ -320,7 +328,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			if runDuration.Seconds() > 10 {
 				consumer.Warnf("That's after running for %s, ignoring non-zero exit code", runDuration)
 			} else {
-				return errors.WithStack(exitError(msg, signedExitCode, signal, runtime.GOOS))
+				return errors.WithStack(exitError(msg, signedExitCode, signal, runtime.GOOS, wrapper))
 			}
 		}
 

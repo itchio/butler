@@ -2,6 +2,7 @@ package native
 
 import (
 	"os"
+	"path/filepath"
 	"syscall"
 	"testing"
 
@@ -93,7 +94,7 @@ func TestStartErrorLeavesOtherErrorsAlone(t *testing.T) {
 }
 
 func TestExitError(t *testing.T) {
-	err := errors.WithStack(exitError("Exit code 0x1 (1) for (sample)", 1, 0, "linux"))
+	err := errors.WithStack(exitError("Exit code 0x1 (1) for (sample)", 1, 0, "linux", ""))
 	be, ok := butlerd.AsButlerdError(err)
 	require.True(t, ok)
 	assert.EqualValues(t, butlerd.CodeLaunchExitedWithError, be.RpcErrorCode())
@@ -102,12 +103,56 @@ func TestExitError(t *testing.T) {
 	assert.EqualValues(t, 1, be.RpcErrorData()["exitCode"])
 	assert.NotContains(t, be.RpcErrorData(), "signal")
 
-	be, _ = butlerd.AsButlerdError(exitError("Exit code 0xc0000135 (-1073741515) for (sample.exe)", -1073741515, 0, "windows"))
+	be, _ = butlerd.AsButlerdError(exitError("Exit code 0xc0000135 (-1073741515) for (sample.exe)", -1073741515, 0, "windows", ""))
 	assert.Contains(t, be.RpcErrorMessage(), "exit code 0xc0000135")
 	assert.EqualValues(t, -1073741515, be.RpcErrorData()["exitCode"])
 
-	be, _ = butlerd.AsButlerdError(exitError("Killed by segmentation fault (sample)", -1, syscall.SIGSEGV, "linux"))
+	be, _ = butlerd.AsButlerdError(exitError("Killed by segmentation fault (sample)", -1, syscall.SIGSEGV, "linux", ""))
 	assert.Contains(t, be.RpcErrorMessage(), "was stopped right away (segmentation fault)")
 	assert.Equal(t, "segmentation fault", be.RpcErrorData()["signal"])
 	assert.NotContains(t, be.RpcErrorData(), "exitCode")
+}
+
+func TestExitErrorThroughWrapper(t *testing.T) {
+	err := exitError("Exit code 0x1 (1) for (sample)", 1, 0, "linux", "the sandbox")
+	_, ok := butlerd.AsButlerdError(err)
+	assert.False(t, ok)
+	assert.Equal(t, "Exit code 0x1 (1) for (sample), started through the sandbox", err.Error())
+}
+
+func TestLaunchWrapper(t *testing.T) {
+	install := filepath.FromSlash("/games/sample")
+	exe := filepath.Join(install, "sample")
+
+	assert.Equal(t, "", launchWrapper("linux", false, "", false, exe, install))
+	assert.Equal(t, "the sandbox", launchWrapper("linux", true, "", false, exe, install))
+	assert.Equal(t, "wine", launchWrapper("linux", false, "wine", false, exe+".exe", install))
+	assert.Equal(t, "the launch options", launchWrapper("linux", false, "", true, exe, install))
+	// the outermost one is named
+	assert.Equal(t, "the launch options", launchWrapper("linux", false, "wine", true, exe+".exe", install))
+	assert.Equal(t, "the sandbox", launchWrapper("linux", true, "wine", true, exe+".exe", install))
+	// the windows sandbox runs the game directly
+	assert.Equal(t, "", launchWrapper("windows", true, "", false, exe+".exe", install))
+	assert.Equal(t, "", launchWrapper("darwin", false, "", false, exe, install))
+}
+
+func TestInAppBundle(t *testing.T) {
+	install := t.TempDir()
+	app := filepath.Join(install, "Sample.app")
+	inner := filepath.Join(app, "Contents", "MacOS", "Sample")
+	require.NoError(t, os.MkdirAll(filepath.Dir(inner), 0o755))
+	require.NoError(t, os.WriteFile(inner, nil, 0o755))
+	script := filepath.Join(install, "run.app")
+	require.NoError(t, os.WriteFile(script, nil, 0o755))
+
+	assert.True(t, inAppBundle(app, install))
+	assert.True(t, inAppBundle(inner, install))
+	// a file named like a bundle is run as is
+	assert.False(t, inAppBundle(script, install))
+
+	// smaug doesn't look above the install folder
+	outer := filepath.Join(t.TempDir(), "Outer.app")
+	games := filepath.Join(outer, "games")
+	require.NoError(t, os.MkdirAll(games, 0o755))
+	assert.False(t, inAppBundle(filepath.Join(games, "sample"), games))
 }

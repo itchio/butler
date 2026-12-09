@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"syscall"
 
 	"github.com/itchio/butler/butlerd"
+	"github.com/itchio/smaug/runner"
 )
 
 // windows error numbers CreateProcess fails with
@@ -95,9 +97,15 @@ func startError(err error, goos string, target string, sandbox bool) error {
 }
 
 // exitError is for a launch that ended with a non-zero code or a signal
-// right after starting. The process can be the game or what runs it (wine,
-// open, a sandbox). logMessage is what goes in the log
-func exitError(logMessage string, exitCode int64, signal syscall.Signal, goos string) error {
+// right after starting. wrapper names what started the game when it wasn't
+// started directly (see launchWrapper). Then the exit can be a failure of
+// our own launch setup, so it stays an internal error the user can report.
+// logMessage is what goes in the log
+func exitError(logMessage string, exitCode int64, signal syscall.Signal, goos string, wrapper string) error {
+	if wrapper != "" {
+		return fmt.Errorf("%s, started through %s", logMessage, wrapper)
+	}
+
 	data := map[string]interface{}{}
 
 	var message string
@@ -119,4 +127,43 @@ func exitError(logMessage string, exitCode int64, signal syscall.Signal, goos st
 		Data:    data,
 		Err:     errors.New(logMessage),
 	}
+}
+
+// launchWrapper names the outermost program that sits between butler and
+// the game, or returns "" when butler starts the game's own executable. A runtime the
+// game is written for (love, java) counts as the game
+func launchWrapper(goos string, sandbox bool, runnerName string, templated bool, target string, installFolder string) string {
+	switch {
+	// the windows sandbox starts the game itself under another account
+	case sandbox && goos != "windows":
+		return "the sandbox"
+	case templated:
+		return "the launch options"
+	case runnerName != "":
+		return runnerName
+	case goos == "darwin" && inAppBundle(target, installFolder):
+		return "open"
+	}
+	return ""
+}
+
+// inAppBundle tells whether target is a macOS app bundle or inside one, the
+// way smaug's PrepareMacLaunchTarget decides to start it with open
+func inAppBundle(target string, installFolder string) bool {
+	if stats, err := os.Stat(target); err == nil && stats.IsDir() {
+		return runner.PathLooksLikeAppBundle(target)
+	}
+
+	current := target
+	for current != installFolder {
+		next := filepath.Dir(current)
+		if next == current {
+			return false
+		}
+		if runner.PathLooksLikeAppBundle(next) {
+			return true
+		}
+		current = next
+	}
+	return false
 }
