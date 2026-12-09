@@ -181,10 +181,8 @@ func InstallPrepare(oc *OperationContext, meta *MetaSubcontext, isub *InstallSub
 	if params.IgnoreInstallers {
 		installSourceFileType = "archive"
 	}
-	installSourceURL := MakeSourceURL(client, consumer, istate.DownloadSessionID, params, installSourceFileType)
-
 	beforeOpen := time.Now()
-	file, err := eos.Open(oc.Ctx(), installSourceURL, option.WithConsumer(consumer))
+	file, err := OpenInstallSource(oc.Ctx(), client, istate.DownloadSessionID, params, installSourceFileType, option.WithConsumer(consumer))
 	consumer.Infof("(opening file took %s)", time.Since(beforeOpen))
 	if err != nil {
 		if params.Upload.Storage == itchio.UploadStorageExternal {

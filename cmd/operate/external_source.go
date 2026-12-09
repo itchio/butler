@@ -89,8 +89,8 @@ func ExternalOpenError(consumer *state.Consumer, host string, err error) error {
 
 	cause := errors.Cause(err)
 
-	// itchfs renews the URL on a 400 or 403 until it gives up
-	refused := cause == htfs.ErrNotFound || cause == htfs.ErrTooManyRenewals
+	// downloads never renew their URL, so a refusal arrives as is
+	refused := cause == htfs.ErrNotFound
 	if se, ok := cause.(*htfs.ServerError); ok {
 		refused = se.StatusCode >= 400 && se.StatusCode < 500 && se.StatusCode != http.StatusTooManyRequests
 	}

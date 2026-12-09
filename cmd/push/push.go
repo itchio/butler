@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/itchio/httpkit/eos"
 	"github.com/itchio/httpkit/eos/option"
 	"github.com/itchio/httpkit/uploader"
 
@@ -557,12 +556,10 @@ func getSignature(ctx *mansion.Context, client *itchio.Client, consumer *state.C
 		return nil, errors.Errorf("could not find signature for parent build %d, aborting", buildID)
 	}
 
-	signatureURL := client.MakeBuildFileDownloadURL(itchio.MakeBuildFileDownloadURLParams{
+	signatureReader, err := client.OpenBuildFileDownload(ctx.Ctx(), itchio.BuildFileDownloadParams{
 		BuildID: buildID,
 		FileID:  signatureFile.ID,
-	})
-
-	signatureReader, err := eos.Open(ctx.Ctx(), signatureURL, option.WithConsumer(consumer))
+	}, option.WithConsumer(consumer))
 	if err != nil {
 		return nil, errors.Wrap(err, "opening signature")
 	}

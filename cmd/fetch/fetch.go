@@ -10,6 +10,7 @@ import (
 	"github.com/itchio/butler/comm"
 	"github.com/itchio/butler/mansion"
 	itchio "github.com/itchio/go-itchio"
+	"github.com/itchio/httpkit/eos/option"
 	"github.com/pkg/errors"
 )
 
@@ -89,16 +90,20 @@ func Do(ctx *mansion.Context, specStr string, outPath string) error {
 		return fmt.Errorf("Channel %s's latest build is still processing", spec.Channel)
 	}
 
-	url := client.MakeBuildFileDownloadURL(itchio.MakeBuildFileDownloadURLParams{
+	comm.Opf("Extracting into %s", outPath)
+
+	archive, err := client.OpenBuildFileDownload(ctx.Ctx(), itchio.BuildFileDownloadParams{
 		BuildID: buildID,
 		FileID:  archiveFile.ID,
-	})
-
-	comm.Opf("Extracting into %s", outPath)
+	}, option.WithConsumer(consumer))
+	if err != nil {
+		return errors.WithStack(err)
+	}
+	defer archive.Close()
 
 	comm.StartProgress()
 	extractRes, err := boar.SimpleExtract(ctx.Ctx(), &boar.SimpleExtractParams{
-		ArchivePath:       url,
+		ArchiveFile:       archive,
 		Consumer:          consumer,
 		DestinationFolder: outPath,
 	})

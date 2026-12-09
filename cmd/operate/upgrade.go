@@ -124,22 +124,21 @@ func applyPatch(oc *OperationContext, meta *MetaSubcontext, isub *InstallSubcont
 		subType = itchio.BuildFileSubTypeOptimized
 	}
 
-	patchURL := client.MakeBuildDownloadURL(itchio.MakeBuildDownloadURLParams{
+	openSource := func(p itchio.BuildDownloadParams) (savior.FileSource, error) {
+		f, err := client.OpenBuildDownload(oc.Ctx(), p, option.WithConsumer(consumer))
+		if err != nil {
+			return nil, err
+		}
+		return filesource.FromFile(f)
+	}
+
+	patchSource, err := openSource(itchio.BuildDownloadParams{
 		Credentials: params.Access.Credentials,
 		BuildID:     build.ID,
 		Type:        itchio.BuildFileTypePatch,
 		SubType:     subType,
 		UUID:        istate.DownloadSessionID,
 	})
-
-	parentSignatureURL := client.MakeBuildDownloadURL(itchio.MakeBuildDownloadURLParams{
-		Credentials: params.Access.Credentials,
-		BuildID:     build.ParentBuildID,
-		Type:        itchio.BuildFileTypeSignature,
-		UUID:        istate.DownloadSessionID,
-	})
-
-	patchSource, err := filesource.Open(oc.Ctx(), patchURL, option.WithConsumer(consumer))
 	if err != nil {
 		return errors.Wrap(err, "opening remote patch")
 	}
@@ -202,7 +201,12 @@ func applyPatch(oc *OperationContext, meta *MetaSubcontext, isub *InstallSubcont
 	targetPool, err := pwr.NewSafeKeeper(oc.Ctx(), pwr.SafeKeeperParams{
 		Inner: fspool.New(p.GetTargetContainer(), params.InstallFolder),
 		Open: func() (savior.SeekSource, error) {
-			return filesource.Open(oc.Ctx(), parentSignatureURL, option.WithConsumer(consumer))
+			return openSource(itchio.BuildDownloadParams{
+				Credentials: params.Access.Credentials,
+				BuildID:     build.ParentBuildID,
+				Type:        itchio.BuildFileTypeSignature,
+				UUID:        istate.DownloadSessionID,
+			})
 		},
 	})
 	if err != nil {

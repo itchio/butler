@@ -75,7 +75,12 @@ func Do(ctx context.Context, args Args) error {
 	vc := &pwr.ValidatorContext{
 		Consumer:   comm.NewStateConsumer(),
 		WoundsPath: args.WoundsPath,
-		HealPath:   args.HealPath,
+	}
+	if args.HealPath != "" {
+		vc.HealArchive, err = pwr.ParseHealSpec(args.HealPath)
+		if err != nil {
+			return errors.Wrap(err, "parsing heal spec")
+		}
 	}
 
 	comm.StartProgressWithTotalBytes(signature.Container.Size)

@@ -20,7 +20,6 @@ import (
 	"github.com/itchio/butler/manager"
 
 	"github.com/itchio/hades"
-	"github.com/itchio/httpkit/eos"
 	"github.com/itchio/httpkit/eos/option"
 
 	"github.com/itchio/hush"
@@ -147,14 +146,12 @@ func getPlanInfo(rc *butlerd.RequestContext, conn *sqlite.Conn, upload *itchio.U
 		Build:  info.Build,
 		Access: access,
 	}
-	sourceURL := operate.MakeProbeSourceURL(client, consumer, sessionID, installParams, "")
-
 	if err := checkCancelled(rc.Ctx); err != nil {
 		return nil, err
 	}
 
 	beforeOpen := time.Now()
-	file, err := eos.Open(rc.Ctx, sourceURL, option.WithConsumer(consumer))
+	file, err := operate.OpenProbeInstallSource(rc.Ctx, client, sessionID, installParams, "", option.WithConsumer(consumer))
 	consumer.Infof("(opening file took %s)", time.Since(beforeOpen))
 	if err != nil {
 		if upload.Storage == itchio.UploadStorageExternal {

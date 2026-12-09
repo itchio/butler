@@ -18,11 +18,8 @@ import (
 	"github.com/itchio/butler/filtering"
 	"github.com/itchio/butler/mansion"
 
-	"github.com/itchio/go-itchio/itchfs"
-
 	"github.com/itchio/headway/united"
 
-	"github.com/itchio/httpkit/eos"
 	"github.com/itchio/httpkit/eos/option"
 	"github.com/itchio/httpkit/timeout"
 
@@ -236,10 +233,6 @@ func doMain(args []string) {
 
 	// set up eos
 	{
-		eos.RegisterHandler(&itchfs.ItchFS{
-			ItchServer: *appArgs.address,
-			UserAgent:  ctx.UserAgent(),
-		})
 		option.SetDefaultConsumer(comm.NewStateConsumer())
 		option.SetDefaultHTTPClient(ctx.HTTPClient)
 	}

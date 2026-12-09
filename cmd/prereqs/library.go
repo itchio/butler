@@ -10,7 +10,6 @@ import (
 )
 
 type Library interface {
-	GetURL(name string, fileType itchio.BuildFileType) (string, error)
 	GetUpload(name string) *itchio.Upload
 }
 
@@ -39,19 +38,6 @@ func NewLibrary(rc *butlerd.RequestContext, runtime ox.Runtime, apiKey string) (
 	}
 
 	return l, nil
-}
-
-func (l *library) GetURL(name string, fileType itchio.BuildFileType) (string, error) {
-	upload := l.GetUpload(name)
-	if upload == nil {
-		return "", fmt.Errorf("Could not find download for prereq (%s)", name)
-	}
-
-	url := l.client.MakeBuildDownloadURL(itchio.MakeBuildDownloadURLParams{
-		BuildID: upload.Build.ID,
-		Type:    fileType,
-	})
-	return url, nil
 }
 
 func (l *library) GetUpload(name string) *itchio.Upload {

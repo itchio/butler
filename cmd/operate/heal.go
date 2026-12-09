@@ -1,7 +1,6 @@
 package operate
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/itchio/butler/butlerd"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/itchio/savior/seeksource"
 
-	"github.com/itchio/httpkit/eos"
 	"github.com/itchio/httpkit/eos/option"
 
 	"github.com/itchio/headway/united"
@@ -41,17 +39,12 @@ func heal(oc *OperationContext, meta *MetaSubcontext, isub *InstallSubcontext, r
 
 	client := oc.rc.Client(params.Access.APIKey)
 
-	signatureURL := MakeSourceURL(client, consumer, istate.DownloadSessionID, params, "signature")
-	archiveURL := MakeSourceURL(client, consumer, istate.DownloadSessionID, params, "archive")
-
-	healSpec := fmt.Sprintf("archive,%s", archiveURL)
-
 	vc := &pwr.ValidatorContext{
-		Consumer: consumer,
-		HealPath: healSpec,
+		Consumer:    consumer,
+		HealArchive: HealArchiveOpener(client, istate.DownloadSessionID, params),
 	}
 
-	signatureFile, err := eos.Open(oc.Ctx(), signatureURL, option.WithConsumer(consumer))
+	signatureFile, err := OpenInstallSource(oc.Ctx(), client, istate.DownloadSessionID, params, "signature", option.WithConsumer(consumer))
 	if err != nil {
 		return errors.WithStack(err)
 	}

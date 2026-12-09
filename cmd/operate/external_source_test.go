@@ -83,7 +83,7 @@ func Test_CheckExternalSource(t *testing.T) {
 
 	for _, refused := range []error{
 		&htfs.ServerError{StatusCode: 403},
-		errors.WithStack(htfs.ErrTooManyRenewals),
+		errors.WithStack(&htfs.ServerError{StatusCode: 400}),
 	} {
 		err := operate.ExternalOpenError(consumer, "example.org", refused)
 		assert.Equal(t, butlerd.CodeUnsupportedHost, errors.Cause(err))

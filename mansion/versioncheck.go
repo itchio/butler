@@ -9,7 +9,6 @@ import (
 
 	"github.com/itchio/butler/buildinfo"
 	"github.com/itchio/butler/comm"
-	itchio "github.com/itchio/go-itchio"
 )
 
 func (ctx *Context) UpdateBaseURL(variant VersionVariant) string {
@@ -126,18 +125,17 @@ func (ctx *Context) QueryLatestVersion(variant VersionVariant) (*VersionCheckRes
 		Current: ctx.CurrentVersion(),
 	}
 
-	c := itchio.ClientWithKey("x")
-
 	requestCtx, cancel := ctx.DefaultCtx()
 	defer cancel()
 
+	// broth is not the itch.io API: this is a plain, unauthenticated fetch
 	latestURL := fmt.Sprintf("%s/LATEST", ctx.UpdateBaseURL(variant))
 	req, err := http.NewRequestWithContext(requestCtx, "GET", latestURL, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	latestRes, err := c.Do(req)
+	latestRes, err := ctx.HTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
