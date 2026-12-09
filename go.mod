@@ -16,7 +16,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/helloeave/json v1.13.0
 	github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151
-	github.com/itchio/boar v0.0.0-20261209010001-58a9813f07ec
+	github.com/itchio/boar v0.0.0-20261209025234-b0edb04e03cd
 	github.com/itchio/dash v0.0.0-20261129183547-d36066f61390
 	github.com/itchio/dmcunrar-go v0.0.0-20260424162333-44c84bdd19dc
 	github.com/itchio/fresh-steamer v0.0.0-20260910204833-384b262158c8
@@ -27,7 +27,7 @@ require (
 	github.com/itchio/hush v0.0.0-20261122055951-fcb794f30b16
 	github.com/itchio/intact v0.0.0-20260226205519-5e171e94117d
 	github.com/itchio/lake v0.0.0-20261122050844-c3a57f1b367d
-	github.com/itchio/mitch v0.0.0-20261209010148-f7b92a645a3b
+	github.com/itchio/mitch v0.0.0-20261209025517-1f9ca3d31cf3
 	github.com/itchio/ox v0.0.0-20261031062239-e0424e822ab8
 	github.com/itchio/pelican v0.0.0-20261104233745-f575d787f608
 	github.com/itchio/savior v0.0.0-20261209005940-c42114a0c2f4
@@ -35,7 +35,7 @@ require (
 	github.com/itchio/sevenzip-go v0.0.0-20261208212414-686a393c6945
 	github.com/itchio/smaug v0.0.0-20261029175628-c947b35e2c41
 	github.com/itchio/spellbook v0.0.0-20261129183422-b16509e215aa
-	github.com/itchio/wharf v0.0.0-20261209010016-9323c725fedc
+	github.com/itchio/wharf v0.0.0-20261209025248-89fb2b39fca5
 	github.com/itchio/wizardry v0.0.0-20261001062802-f7d4b4b74500
 	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51
 	github.com/mdp/qrterminal/v3 v3.2.1
