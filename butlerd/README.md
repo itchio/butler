@@ -6,5 +6,5 @@ It supports both TCP and stdio transports.
 
 ### Documentation
 
-Comprehensive documentation is available at <http://docs.itch.zone/butlerd/master/>
+Comprehensive documentation is available at <https://itchio.github.io/butler/butlerd/>
 

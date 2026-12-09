@@ -193,7 +193,7 @@ This generates three files that should be committed to this repo:
 |------|---------|
 | `butlerd/messages/messages.go` | Go request/notification handlers used by butler |
 | `butlerd/generous/spec/butlerd.json` | JSON API spec |
-| `butlerd/generous/docs/README.md` | API docs (uploaded to docs.itch.zone by CI) |
+| `butlerd/generous/docs/README.md` | API docs (published to GitHub Pages by CI) |
 
 generous also has a `ts` mode for generating TypeScript bindings used by the [itch](https://github.com/itchio/itch) app. From the itch repo, run `npm run sync-butler` (which requires this repo checked out as a sibling directory).
 
