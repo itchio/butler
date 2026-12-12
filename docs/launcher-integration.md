@@ -462,36 +462,68 @@ notifications as the queue advances.
 
 ## 8. Launch a game
 
-`Launch` takes a `caveId`, a `prereqsDir` (a writable directory butler can use
-to download prerequisite installers into), and optional sandboxing flags.
-The call blocks for the full lifetime of the game.
+### Let Butler run the game
 
-Prerequisites (DirectX, .NET runtimes, Visual C++ redistributables, and so on)
-are detected from the upload's manifest and installed automatically before the
-game starts. While that's happening, butlerd streams:
+Call `Launch.GetTargets` with a `caveId` to build a picker. Each target includes
+an action, a launch strategy and any compatible runners on this machine.
+You can refresh the picker while a game is running.
 
-  * `PrereqsStarted`: the list of prereqs about to be installed.
-  * `PrereqsTaskState`: per-prereq progress (`pending`, `downloading`,
-    `ready`, `installing`, `done`).
-  * `LaunchRunning`: the game's actual process is up.
-  * `LaunchExited`: the game has quit.
+Call `Launch` with the same `caveId`. To launch a specific choice, pass its
+action name or relative path as `target`. Butler locks the installation and
+resolves the targets again. If you omit `target`, Butler uses the cave's
+saved choice when available, selects a sole remaining target, or asks the
+client to choose.
 
-`Launch` may also send your launcher *interactive requests* mid-call. The
-common ones:
+For native games, supply a writable `prereqsDir` for prerequisite installers.
+Butler reads the manifest and installs required components before starting
+the game. Follow `PrereqsStarted` and `PrereqsTaskState` for progress.
 
-  * `PickManifestAction`: the upload's manifest declared multiple actions
-    (e.g. "Play", "Edit Levels"); ask the user which to run.
-  * `AcceptLicense`: show a EULA, return whether the user accepted.
-  * `ShellLaunch`: butlerd is handing off a file or folder for your launcher
-    to open via the OS shell.
-  * `HTMLLaunch`: the upload is an HTML5 game; butlerd needs your launcher
-    to serve it locally and open a window.
+Keep handling requests on the connection while `Launch` is pending.
 
-Each of these arrives as a JSON-RPC request from the server during the
-`Launch` call. Your client responds with the appropriate result object.
+  * `AcceptLicense` asks you to show the license and return the user's decision.
+  * `PickManifestAction` asks you to present the actions in order and return
+    the selected index. Return a negative index to cancel.
+  * `ShellLaunch` asks you to open a file or folder with its default handler.
+  * `URLLaunch` asks you to open a URL in the user's browser.
+  * `HTMLLaunch` asks you to serve the game locally and open it in a browser.
+    Reply when the game closes.
 
-Sandboxing is opt-in and currently only meaningful on Linux. See the spec for
-`SandboxOptions`.
+For native games, Butler sends `LaunchRunning` when the process starts and
+`LaunchExited` when the runner finishes. For HTML games these notifications
+surround the `HTMLLaunch` request. Butler tracks playtime for both.
+
+### Run the game in your client
+
+If your launcher manages the game process, call `Launch.Inspect` with a
+`caveId` to list installed candidates and the files matching each manifest
+action. Choose a payload your client can run.
+
+Call `Launch.External` on a dedicated connection with the same `caveId`.
+Set `target.relativePath` to the candidate's `path` or an action match's
+`relativePath`. Include `target.flavor` when several formats share a path.
+For a manifest action, also pass its original `name` and `path` as
+`target.actionName` and `target.actionPath` to use its arguments and scope.
+If your client supplies its own executable, you can omit `target`.
+
+Butler locks the installation, asks for `AcceptLicense` if needed and
+validates the selection. If the selection is missing or ambiguous, Butler
+returns error 5001. Refresh the inventory and let the user choose again.
+
+Handle two requests on the same connection.
+
+1. `ExternalLaunch` supplies the install folder, arguments and environment.
+   If you selected a target, it also includes the validated target and working
+   directory. Keep scoped credentials private. Reply
+   `{"started":true}` as soon as the process starts. If startup fails or
+   the user cancels, reply `{"started":false}` to end the launch.
+2. After a successful start, Butler sends `ExternalLaunch.Wait`. Save the
+   exit status even if the game exits before this request arrives. Reply
+   `{"crashed":false}` for a normal exit or deliberate quit, or
+   `{"crashed":true}` for a confirmed crash.
+
+Butler records playtime from the start acknowledgement through the wait
+reply, then releases the lock. Your client owns process cleanup, including
+when the connection closes unexpectedly.
 
 ### Launching without a daemon
 
@@ -649,7 +681,7 @@ on user clicks install:
 on user clicks play:
   Launch(caveId, prereqsDir)
   (subscribe to PrereqsStarted / PrereqsTaskState / LaunchRunning / LaunchExited;
-   answer PickManifestAction / AcceptLicense / ShellLaunch / HTMLLaunch as needed)
+   answer PickManifestAction / AcceptLicense / ShellLaunch / URLLaunch / HTMLLaunch as needed)
 
 on user clicks update:
   Install.Queue (reason:"update", caveId:…) -> Install.Perform
@@ -677,10 +709,9 @@ bite you if you skip them:
   * **Be mindful of butler updates.** The itch.io API can change over time and
     you should ensure you are using a modern version of butler. Don't vendor a
     butler binary in your app with no intent to ever updated it.
-  * **butlerd is single-tenant.** It expects one client. If your launcher has
-    multiple windows or worker processes, multiplex inside your launcher and
-    keep one connection (or one daemon) for the whole app. Don't spawn
-    multiple daemons against the same `--dbpath`.
+  * **Share one daemon per database.** Start it with `--keep-alive` so
+    your launcher can open separate connections for concurrent operations.
+    Authenticate each connection with `Meta.Authenticate`.
   * **Cancellation is cooperative.** Long-running calls accept an `id` you
     generate; passing the same `id` to the matching `*.Cancel` method aborts
     the operation.

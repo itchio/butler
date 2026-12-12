@@ -8235,15 +8235,13 @@ pairs each manifest action with its matching files and folders.</p>
 
 
 <p>
-<p>List the launch targets found for a cave, without launching anything.
-This is the same list <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code> considers when picking (or asking
-the client to pick) what to launch.</p>
+<p>List the targets available to <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code> on this machine. Each
+target includes an action, a launch strategy and any compatible runners.
+Use this list to build a target picker or configure a preferred target.</p>
 
-<p>May refresh the upload&rsquo;s metadata from the itch.io API (and save it to
-the local database); works offline with a warning. Unlike <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>,
-this does not wait for the install folder lock, so it returns while a
-game is running; results obtained during an install operation may be
-transient.</p>
+<p>Butler refreshes upload metadata from itch.io and uses cached metadata
+if the refresh fails. You can request the list while a game is running.
+An install or update in progress can change the results.</p>
 
 </p>
 
@@ -8293,15 +8291,13 @@ in manifest order.</p>
 <p>Launch.GetTargets (client request) <a href="#/?id=launchgettargets-client-request">(Go to definition)</a></p>
 
 <p>
-<p>List the launch targets found for a cave, without launching anything.
-This is the same list <code class="typename"><span class="type">Launch</span></code> considers when picking (or asking
-the client to pick) what to launch.</p>
+<p>List the targets available to <code class="typename"><span class="type">Launch</span></code> on this machine. Each
+target includes an action, a launch strategy and any compatible runners.
+Use this list to build a target picker or configure a preferred target.</p>
 
-<p>May refresh the upload&rsquo;s metadata from the itch.io API (and save it to
-the local database); works offline with a warning. Unlike <code class="typename"><span class="type">Launch</span></code>,
-this does not wait for the install folder lock, so it returns while a
-game is running; results obtained during an install operation may be
-transient.</p>
+<p>Butler refreshes upload metadata from itch.io and uses cached metadata
+if the refresh fails. You can request the list while a game is running.
+An install or update in progress can change the results.</p>
 
 </p>
 
@@ -8336,7 +8332,14 @@ transient.</p>
 
 
 <p>
-<p>Attempt to launch an installed game.</p>
+<p>Launch an installed game using the cave&rsquo;s settings and the options in
+this request. Butler locks the installation, checks license acceptance
+and resolves the available targets. If several choices remain, Butler
+asks the client to choose through <code class="typename"><span class="type" data-tip-selector="#PickManifestActionParams__TypeHint">PickManifestAction</span></code>.</p>
+
+<p>Butler runs native games and asks the client to handle HTML games,
+files, folders and URLs. Keep the connection open to answer requests
+throughout the launch. Butler tracks playtime for native and HTML games.</p>
 
 </p>
 
@@ -8371,8 +8374,7 @@ require none.</p>
 <td><code>sandbox</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
 <td><p><span class="tag">Optional</span> Sandbox preference for this launch. When omitted, the cave&rsquo;s sandbox
-setting applies, then the manifest opt-in. An explicit value overrides
-both.</p>
+setting applies, followed by the client default and the manifest opt-in.</p>
 </td>
 </tr>
 <tr>
@@ -8423,14 +8425,11 @@ Butler resolves any suitable profile (legacy behavior).</p>
 <tr>
 <td><code>allowedStrategies</code></td>
 <td><code class="typename"><span class="type" data-tip-selector="#LaunchStrategy__TypeHint">LaunchStrategy</span>[]</code></td>
-<td><p><span class="tag">Optional</span> When non-empty, declares the launch strategies this client can
-serve. Targets using other strategies are excluded from selection;
-if none remain, or an explicit target or the cave&rsquo;s saved launch
-target names an excluded one, the launch fails with
-CodeLaunchStrategyNotAllowed before any launcher or session side
-effects. Checked under the install folder lock, so it is
-not subject to the Launch.GetTargets race. Target discovery may still
-refresh metadata over the network before this check.</p>
+<td><p><span class="tag">Optional</span> Limit target selection to strategies the client supports. An empty
+list allows all strategies. Butler checks the list under the install
+lock before starting a session. It returns CodeLaunchStrategyNotAllowed
+if no eligible targets remain or the requested or saved target uses
+an excluded strategy.</p>
 </td>
 </tr>
 <tr>
@@ -8458,7 +8457,14 @@ whole.</p>
 <p>Launch (client request) <a href="#/?id=launch-client-request">(Go to definition)</a></p>
 
 <p>
-<p>Attempt to launch an installed game.</p>
+<p>Launch an installed game using the cave&rsquo;s settings and the options in
+this request. Butler locks the installation, checks license acceptance
+and resolves the available targets. If several choices remain, Butler
+asks the client to choose through <code class="typename"><span class="type">PickManifestAction</span></code>.</p>
+
+<p>Butler runs native games and asks the client to handle HTML games,
+files, folders and URLs. Keep the connection open to answer requests
+throughout the launch. Butler tracks playtime for native and HTML games.</p>
 
 </p>
 
@@ -8766,8 +8772,8 @@ playtime from the start acknowledgement through this reply.</p>
 
 
 <p>
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>, when the game is configured, prerequisites are installed
-sandbox is set up (if enabled), and the game is actually running.</p>
+<p>Butler sends this when the native process starts or immediately before
+asking the client to open an HTML game through <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>.</p>
 
 </p>
 
@@ -8791,8 +8797,8 @@ sandbox or <code>open</code> for a macOS bundle. Only set for native launches.</
 <p>LaunchRunning (notification) <a href="#/?id=launchrunning-notification">(Go to definition)</a></p>
 
 <p>
-<p>Sent during <code class="typename"><span class="type">Launch</span></code>, when the game is configured, prerequisites are installed
-sandbox is set up (if enabled), and the game is actually running.</p>
+<p>Butler sends this when the native process starts or immediately before
+asking the client to open an HTML game through <code class="typename"><span class="type">HTMLLaunch</span></code>.</p>
 
 </p>
 
@@ -8809,7 +8815,8 @@ sandbox is set up (if enabled), and the game is actually running.</p>
 
 
 <p>
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>, when the game has actually exited.</p>
+<p>Butler sends this when the native runner or the <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>
+request finishes, including when it returns an error.</p>
 
 </p>
 
@@ -8822,7 +8829,8 @@ sandbox is set up (if enabled), and the game is actually running.</p>
 <p>LaunchExited (notification) <a href="#/?id=launchexited-notification">(Go to definition)</a></p>
 
 <p>
-<p>Sent during <code class="typename"><span class="type">Launch</span></code>, when the game has actually exited.</p>
+<p>Butler sends this when the native runner or the <code class="typename"><span class="type">HTMLLaunch</span></code>
+request finishes, including when it returns an error.</p>
 
 </p>
 </div>
@@ -8831,8 +8839,8 @@ sandbox is set up (if enabled), and the game is actually running.</p>
 
 
 <p>
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code> if the game/application comes with a service license
-agreement.</p>
+<p>Ask the user to accept the game&rsquo;s license agreement during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>
+or <code class="typename"><span class="type" data-tip-selector="#LaunchExternalParams__TypeHint">Launch.External</span></code>. Declining cancels the launch.</p>
 
 </p>
 
@@ -8873,8 +8881,8 @@ Note that false will cancel the launch.</p>
 <p>AcceptLicense (client caller) <a href="#/?id=acceptlicense-client-caller">(Go to definition)</a></p>
 
 <p>
-<p>Sent during <code class="typename"><span class="type">Launch</span></code> if the game/application comes with a service license
-agreement.</p>
+<p>Ask the user to accept the game&rsquo;s license agreement during <code class="typename"><span class="type">Launch</span></code>
+or <code class="typename"><span class="type">Launch.External</span></code>. Declining cancels the launch.</p>
 
 </p>
 
@@ -8905,7 +8913,8 @@ agreement.</p>
 
 
 <p>
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>, ask the user to pick a manifest action to launch.</p>
+<p>Ask the user to choose a target during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>. The choices can
+include manifest actions and actions Butler generated from installed files.</p>
 
 <p>See <a href="https://itch.io/docs/itch/integrating/manifest.html">itch app manifests</a>.</p>
 
@@ -8946,7 +8955,8 @@ agreement.</p>
 <p>PickManifestAction (client caller) <a href="#/?id=pickmanifestaction-client-caller">(Go to definition)</a></p>
 
 <p>
-<p>Sent during <code class="typename"><span class="type">Launch</span></code>, ask the user to pick a manifest action to launch.</p>
+<p>Ask the user to choose a target during <code class="typename"><span class="type">Launch</span></code>. The choices can
+include manifest actions and actions Butler generated from installed files.</p>
 
 <p>See <a href="https://itch.io/docs/itch/integrating/manifest.html">itch app manifests</a>.</p>
 
@@ -8979,10 +8989,8 @@ agreement.</p>
 
 
 <p>
-<p>Ask the client to perform a shell launch, ie. open an item
-with the operating system&rsquo;s default handler (File explorer).</p>
-
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.</p>
+<p>Open a file or folder with the operating system&rsquo;s default handler
+during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.</p>
 
 </p>
 
@@ -9011,10 +9019,8 @@ with the operating system&rsquo;s default handler (File explorer).</p>
 <p>ShellLaunch (client caller) <a href="#/?id=shelllaunch-client-caller">(Go to definition)</a></p>
 
 <p>
-<p>Ask the client to perform a shell launch, ie. open an item
-with the operating system&rsquo;s default handler (File explorer).</p>
-
-<p>Sent during <code class="typename"><span class="type">Launch</span></code>.</p>
+<p>Open a file or folder with the operating system&rsquo;s default handler
+during <code class="typename"><span class="type">Launch</span></code>.</p>
 
 </p>
 
@@ -9037,10 +9043,8 @@ with the operating system&rsquo;s default handler (File explorer).</p>
 
 
 <p>
-<p>Ask the client to perform an HTML launch, ie. open an HTML5
-game, ideally in an embedded browser.</p>
-
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.</p>
+<p>Open an HTML game in a browser during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>. Reply when the
+game closes so Butler can record the duration of the session.</p>
 
 </p>
 
@@ -9087,10 +9091,8 @@ game, ideally in an embedded browser.</p>
 <p>HTMLLaunch (client caller) <a href="#/?id=htmllaunch-client-caller">(Go to definition)</a></p>
 
 <p>
-<p>Ask the client to perform an HTML launch, ie. open an HTML5
-game, ideally in an embedded browser.</p>
-
-<p>Sent during <code class="typename"><span class="type">Launch</span></code>.</p>
+<p>Open an HTML game in a browser during <code class="typename"><span class="type">Launch</span></code>. Reply when the
+game closes so Butler can record the duration of the session.</p>
 
 </p>
 
@@ -9125,10 +9127,7 @@ game, ideally in an embedded browser.</p>
 
 
 <p>
-<p>Ask the client to perform an URL launch, ie. open an address
-with the system browser or appropriate.</p>
-
-<p>Sent during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.</p>
+<p>Open a URL in the user&rsquo;s browser during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.</p>
 
 </p>
 
@@ -9157,10 +9156,7 @@ with the system browser or appropriate.</p>
 <p>URLLaunch (client caller) <a href="#/?id=urllaunch-client-caller">(Go to definition)</a></p>
 
 <p>
-<p>Ask the client to perform an URL launch, ie. open an address
-with the system browser or appropriate.</p>
-
-<p>Sent during <code class="typename"><span class="type">Launch</span></code>.</p>
+<p>Open a URL in the user&rsquo;s browser during <code class="typename"><span class="type">Launch</span></code>.</p>
 
 </p>
 
@@ -15294,8 +15290,8 @@ access was denied</p>
 </tr>
 <tr>
 <td><code>5001</code></td>
-<td><p>The launch target explicitly requested via LaunchParams.target
-did not match any launch target</p>
+<td><p>The requested Launch target was missing, or the Launch.External
+selector failed to identify a unique target in the installation.</p>
 </td>
 </tr>
 <tr>

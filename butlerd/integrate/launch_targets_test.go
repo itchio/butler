@@ -1,7 +1,9 @@
 package integrate
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/butlerd/jsonrpc2"
@@ -45,12 +47,6 @@ path = "help.html"
 		return &butlerd.HTMLLaunchResult{}, nil
 	})
 
-	picks := 0
-	messages.PickManifestAction.TestRegister(h, func(rc *butlerd.RequestContext, params butlerd.PickManifestActionParams) (*butlerd.PickManifestActionResult, error) {
-		picks++
-		return &butlerd.PickManifestActionResult{Index: 0}, nil
-	})
-
 	game := bi.FetchGame(_game.ID)
 
 	queueRes, err := messages.InstallQueue.TestCall(rc, butlerd.InstallQueueParams{
@@ -72,6 +68,29 @@ path = "help.html"
 	assert.EqualValues(2, len(targetsRes.Targets))
 	assert.EqualValues("play", targetsRes.Targets[0].Action.Name)
 	assert.EqualValues("help", targetsRes.Targets[1].Action.Name)
+
+	// The itch app loads target details on a separate connection while
+	// Launch holds the install lock and waits for the picker to reply.
+	picker, _, closePicker := bi.Connect()
+	defer closePicker()
+	picks := 0
+	messages.PickManifestAction.TestRegister(h, func(rc *butlerd.RequestContext, params butlerd.PickManifestActionParams) (*butlerd.PickManifestActionResult, error) {
+		picks++
+		ctx, cancel := context.WithTimeout(rc.Ctx, 5*time.Second)
+		defer cancel()
+		var details butlerd.LaunchGetTargetsResult
+		err := picker.Conn.Call(ctx, messages.LaunchGetTargets.Method(), butlerd.LaunchGetTargetsParams{CaveID: queueRes.CaveID}, &details)
+		if err != nil {
+			return nil, err
+		}
+		assert.Equal(targetsRes.Targets, details.Targets)
+		if assert.Len(params.Actions, len(details.Targets)) {
+			for i, target := range details.Targets {
+				assert.Equal(target.Action, params.Actions[i])
+			}
+		}
+		return &butlerd.PickManifestActionResult{Index: 0}, nil
+	})
 
 	// strategy restrictions are checked after target selection but before
 	// invoking the launcher, so a headless client can reject HTML without

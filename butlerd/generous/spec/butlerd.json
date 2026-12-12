@@ -2885,7 +2885,7 @@
     },
     {
       "method": "Launch.GetTargets",
-      "doc": "List the launch targets found for a cave, without launching anything.\nThis is the same list @@LaunchParams considers when picking (or asking\nthe client to pick) what to launch.\n\nMay refresh the upload's metadata from the itch.io API (and save it to\nthe local database); works offline with a warning. Unlike @@LaunchParams,\nthis does not wait for the install folder lock, so it returns while a\ngame is running; results obtained during an install operation may be\ntransient.",
+      "doc": "List the targets available to @@LaunchParams on this machine. Each\ntarget includes an action, a launch strategy and any compatible runners.\nUse this list to build a target picker or configure a preferred target.\n\nButler refreshes upload metadata from itch.io and uses cached metadata\nif the refresh fails. You can request the list while a game is running.\nAn install or update in progress can change the results.",
       "caller": "client",
       "params": {
         "fields": [
@@ -2914,7 +2914,7 @@
     },
     {
       "method": "Launch",
-      "doc": "Attempt to launch an installed game.",
+      "doc": "Launch an installed game using the cave's settings and the options in\nthis request. Butler locks the installation, checks license acceptance\nand resolves the available targets. If several choices remain, Butler\nasks the client to choose through @@PickManifestActionParams.\n\nButler runs native games and asks the client to handle HTML games,\nfiles, folders and URLs. Keep the connection open to answer requests\nthroughout the launch. Butler tracks playtime for native and HTML games.",
       "caller": "client",
       "params": {
         "fields": [
@@ -2937,7 +2937,7 @@
           },
           {
             "name": "sandbox",
-            "doc": "Sandbox preference for this launch. When omitted, the cave's sandbox\nsetting applies, then the manifest opt-in. An explicit value overrides\nboth.",
+            "doc": "Sandbox preference for this launch. When omitted, the cave's sandbox\nsetting applies, followed by the client default and the manifest opt-in.",
             "type": "boolean",
             "optional": true
           },
@@ -2973,7 +2973,7 @@
           },
           {
             "name": "allowedStrategies",
-            "doc": "When non-empty, declares the launch strategies this client can\nserve. Targets using other strategies are excluded from selection;\nif none remain, or an explicit target or the cave's saved launch\ntarget names an excluded one, the launch fails with\nCodeLaunchStrategyNotAllowed before any launcher or session side\neffects. Checked under the install folder lock, so it is\nnot subject to the Launch.GetTargets race. Target discovery may still\nrefresh metadata over the network before this check.",
+            "doc": "Limit target selection to strategies the client supports. An empty\nlist allows all strategies. Butler checks the list under the install\nlock before starting a session. It returns CodeLaunchStrategyNotAllowed\nif no eligible targets remain or the requested or saved target uses\nan excluded strategy.",
             "type": "LaunchStrategy[]",
             "optional": true
           },
@@ -3082,7 +3082,7 @@
     },
     {
       "method": "AcceptLicense",
-      "doc": "Sent during @@LaunchParams if the game/application comes with a service license\nagreement.",
+      "doc": "Ask the user to accept the game's license agreement during @@LaunchParams\nor @@LaunchExternalParams. Declining cancels the launch.",
       "caller": "server",
       "params": {
         "fields": [
@@ -3105,7 +3105,7 @@
     },
     {
       "method": "PickManifestAction",
-      "doc": "Sent during @@LaunchParams, ask the user to pick a manifest action to launch.\n\nSee [itch app manifests](https://itch.io/docs/itch/integrating/manifest.html).",
+      "doc": "Ask the user to choose a target during @@LaunchParams. The choices can\ninclude manifest actions and actions Butler generated from installed files.\n\nSee [itch app manifests](https://itch.io/docs/itch/integrating/manifest.html).",
       "caller": "server",
       "params": {
         "fields": [
@@ -3128,7 +3128,7 @@
     },
     {
       "method": "ShellLaunch",
-      "doc": "Ask the client to perform a shell launch, ie. open an item\nwith the operating system's default handler (File explorer).\n\nSent during @@LaunchParams.",
+      "doc": "Open a file or folder with the operating system's default handler\nduring @@LaunchParams.",
       "caller": "server",
       "params": {
         "fields": [
@@ -3145,7 +3145,7 @@
     },
     {
       "method": "HTMLLaunch",
-      "doc": "Ask the client to perform an HTML launch, ie. open an HTML5\ngame, ideally in an embedded browser.\n\nSent during @@LaunchParams.",
+      "doc": "Open an HTML game in a browser during @@LaunchParams. Reply when the\ngame closes so Butler can record the duration of the session.",
       "caller": "server",
       "params": {
         "fields": [
@@ -3177,7 +3177,7 @@
     },
     {
       "method": "URLLaunch",
-      "doc": "Ask the client to perform an URL launch, ie. open an address\nwith the system browser or appropriate.\n\nSent during @@LaunchParams.",
+      "doc": "Open a URL in the user's browser during @@LaunchParams.",
       "caller": "server",
       "params": {
         "fields": [
@@ -4255,7 +4255,7 @@
     },
     {
       "method": "LaunchRunning",
-      "doc": "Sent during @@LaunchParams, when the game is configured, prerequisites are installed\nsandbox is set up (if enabled), and the game is actually running.",
+      "doc": "Butler sends this when the native process starts or immediately before\nasking the client to open an HTML game through @@HTMLLaunchParams.",
       "params": {
         "fields": [
           {
@@ -4269,7 +4269,7 @@
     },
     {
       "method": "LaunchExited",
-      "doc": "Sent during @@LaunchParams, when the game has actually exited.",
+      "doc": "Butler sends this when the native runner or the @@HTMLLaunchParams\nrequest finishes, including when it returns an error.",
       "params": {
         "fields": null
       }
@@ -9388,7 +9388,7 @@
         },
         {
           "name": "LaunchTargetNotFound",
-          "doc": "The launch target explicitly requested via LaunchParams.target\ndid not match any launch target",
+          "doc": "The requested Launch target was missing, or the Launch.External\nselector failed to identify a unique target in the installation.",
           "value": 5001
         },
         {

@@ -3456,15 +3456,13 @@ type ActionMatch struct {
 	Candidate *dash.Candidate `json:"candidate,omitempty"`
 }
 
-// List the launch targets found for a cave, without launching anything.
-// This is the same list @@LaunchParams considers when picking (or asking
-// the client to pick) what to launch.
+// List the targets available to @@LaunchParams on this machine. Each
+// target includes an action, a launch strategy and any compatible runners.
+// Use this list to build a target picker or configure a preferred target.
 //
-// May refresh the upload's metadata from the itch.io API (and save it to
-// the local database); works offline with a warning. Unlike @@LaunchParams,
-// this does not wait for the install folder lock, so it returns while a
-// game is running; results obtained during an install operation may be
-// transient.
+// Butler refreshes upload metadata from itch.io and uses cached metadata
+// if the refresh fails. You can request the list while a game is running.
+// An install or update in progress can change the results.
 //
 // @name Launch.GetTargets
 // @category Launch
@@ -3494,7 +3492,14 @@ type LaunchGetTargetsResult struct {
 	Targets []*LaunchTarget `json:"targets"`
 }
 
-// Attempt to launch an installed game.
+// Launch an installed game using the cave's settings and the options in
+// this request. Butler locks the installation, checks license acceptance
+// and resolves the available targets. If several choices remain, Butler
+// asks the client to choose through @@PickManifestActionParams.
+//
+// Butler runs native games and asks the client to handle HTML games,
+// files, folders and URLs. Keep the connection open to answer requests
+// throughout the launch. Butler tracks playtime for native and HTML games.
 //
 // @name Launch
 // @category Launch
@@ -3515,8 +3520,7 @@ type LaunchParams struct {
 	ForcePrereqs bool `json:"forcePrereqs,omitempty"`
 
 	// Sandbox preference for this launch. When omitted, the cave's sandbox
-	// setting applies, then the manifest opt-in. An explicit value overrides
-	// both.
+	// setting applies, followed by the client default and the manifest opt-in.
 	// @optional
 	Sandbox *bool `json:"sandbox,omitempty"`
 
@@ -3555,14 +3559,11 @@ type LaunchParams struct {
 	// @optional
 	ProfileID int64 `json:"profileId,omitempty"`
 
-	// When non-empty, declares the launch strategies this client can
-	// serve. Targets using other strategies are excluded from selection;
-	// if none remain, or an explicit target or the cave's saved launch
-	// target names an excluded one, the launch fails with
-	// CodeLaunchStrategyNotAllowed before any launcher or session side
-	// effects. Checked under the install folder lock, so it is
-	// not subject to the Launch.GetTargets race. Target discovery may still
-	// refresh metadata over the network before this check.
+	// Limit target selection to strategies the client supports. An empty
+	// list allows all strategies. Butler checks the list under the install
+	// lock before starting a session. It returns CodeLaunchStrategyNotAllowed
+	// if no eligible targets remain or the requested or saved target uses
+	// an excluded strategy.
 	// @optional
 	AllowedStrategies []LaunchStrategy `json:"allowedStrategies,omitempty"`
 
@@ -3772,8 +3773,8 @@ type ExternalLaunchWaitResult struct {
 	Crashed *bool `json:"crashed"`
 }
 
-// Sent during @@LaunchParams, when the game is configured, prerequisites are installed
-// sandbox is set up (if enabled), and the game is actually running.
+// Butler sends this when the native process starts or immediately before
+// asking the client to open an HTML game through @@HTMLLaunchParams.
 //
 // @category Launch
 type LaunchRunningNotification struct {
@@ -3784,13 +3785,14 @@ type LaunchRunningNotification struct {
 	Pid int64 `json:"pid,omitempty"`
 }
 
-// Sent during @@LaunchParams, when the game has actually exited.
+// Butler sends this when the native runner or the @@HTMLLaunchParams
+// request finishes, including when it returns an error.
 //
 // @category Launch
 type LaunchExitedNotification struct{}
 
-// Sent during @@LaunchParams if the game/application comes with a service license
-// agreement.
+// Ask the user to accept the game's license agreement during @@LaunchParams
+// or @@LaunchExternalParams. Declining cancels the launch.
 //
 // @tags Dialogs
 // @category Launch
@@ -3811,7 +3813,8 @@ type AcceptLicenseResult struct {
 	Accept bool `json:"accept"`
 }
 
-// Sent during @@LaunchParams, ask the user to pick a manifest action to launch.
+// Ask the user to choose a target during @@LaunchParams. The choices can
+// include manifest actions and actions Butler generated from installed files.
 //
 // See [itch app manifests](https://itch.io/docs/itch/integrating/manifest.html).
 //
@@ -3834,10 +3837,8 @@ type PickManifestActionResult struct {
 	Index int `json:"index"`
 }
 
-// Ask the client to perform a shell launch, ie. open an item
-// with the operating system's default handler (File explorer).
-//
-// Sent during @@LaunchParams.
+// Open a file or folder with the operating system's default handler
+// during @@LaunchParams.
 //
 // @category Launch
 // @caller server
@@ -3855,10 +3856,8 @@ func (p ShellLaunchParams) Validate() error {
 type ShellLaunchResult struct {
 }
 
-// Ask the client to perform an HTML launch, ie. open an HTML5
-// game, ideally in an embedded browser.
-//
-// Sent during @@LaunchParams.
+// Open an HTML game in a browser during @@LaunchParams. Reply when the
+// game closes so Butler can record the duration of the session.
 //
 // @category Launch
 // @caller server
@@ -3884,10 +3883,7 @@ func (p HTMLLaunchParams) Validate() error {
 type HTMLLaunchResult struct {
 }
 
-// Ask the client to perform an URL launch, ie. open an address
-// with the system browser or appropriate.
-//
-// Sent during @@LaunchParams.
+// Open a URL in the user's browser during @@LaunchParams.
 //
 // @category Launch
 // @caller server
@@ -4213,8 +4209,8 @@ const (
 	// Nothing that can be launched was found
 	CodeNoLaunchCandidates Code = 5000
 
-	// The launch target explicitly requested via LaunchParams.target
-	// did not match any launch target
+	// The requested Launch target was missing, or the Launch.External
+	// selector failed to identify a unique target in the installation.
 	CodeLaunchTargetNotFound Code = 5001
 
 	// The selected target's strategy is not in
