@@ -19,12 +19,12 @@ require (
 	github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151
 	github.com/itchio/boar v0.0.0-20261209025234-b0edb04e03cd
 	github.com/itchio/dash v0.0.0-20261129183547-d36066f61390
-	github.com/itchio/dmcunrar-go v0.0.0-20260424162333-44c84bdd19dc
+	github.com/itchio/dmcunrar-go v0.0.0-20261209011411-469485b2935d
 	github.com/itchio/fresh-steamer v0.0.0-20260910204833-384b262158c8
-	github.com/itchio/go-itchio v0.0.0-20261209005847-e5750eb31ead
+	github.com/itchio/go-itchio v0.0.0-20261209203923-e8e075062c41
 	github.com/itchio/hades v0.0.0-20261124000336-baaa1545a757
 	github.com/itchio/headway v0.0.0-20251229214354-da882c8b5dd4
-	github.com/itchio/httpkit v0.0.0-20261209005224-740cf4079914
+	github.com/itchio/httpkit v0.0.0-20261209011144-f8c6b21ce333
 	github.com/itchio/hush v0.0.0-20261122055951-fcb794f30b16
 	github.com/itchio/intact v0.0.0-20260226205519-5e171e94117d
 	github.com/itchio/lake v0.0.0-20261122050844-c3a57f1b367d
@@ -37,7 +37,7 @@ require (
 	github.com/itchio/smaug v0.0.0-20261029175628-c947b35e2c41
 	github.com/itchio/spellbook v0.0.0-20261129183422-b16509e215aa
 	github.com/itchio/wharf v0.0.0-20261209025248-89fb2b39fca5
-	github.com/itchio/wizardry v0.0.0-20261001062802-f7d4b4b74500
+	github.com/itchio/wizardry v0.0.0-20261129183322-dd1182c1b88a
 	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51
 	github.com/mdp/qrterminal/v3 v3.2.1
 	github.com/mitchellh/mapstructure v1.5.0
