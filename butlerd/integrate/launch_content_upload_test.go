@@ -11,16 +11,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A cart uploaded as source code: the folder is offered first, so
-// nothing runs unasked, and the cart is still there for a client with a
-// runtime for it.
+// Supervised launch opens the source folder. Clients can inspect the
+// cartridge directly for external launch.
 func Test_LaunchContentUpload(t *testing.T) {
 	assert := assert.New(t)
 
 	bi := newInstance(t)
-	rc, h, cancel := bi.Unwrap()
+	rc, _, cancel := bi.Unwrap()
 	defer cancel()
-	profile := bi.Authenticate()
+	bi.Authenticate()
 
 	store := bi.Server.Store()
 	_developer := store.MakeUser("Paranoid Cactus")
@@ -30,12 +29,6 @@ func Test_LaunchContentUpload(t *testing.T) {
 	_upload.Type = "sourcecode"
 	_upload.SetZipContentsCustom(func(ac *mitch.ArchiveContext) {
 		ac.Entry("ufo.p8").String("pico-8 cartridge // http://www.pico-8.com\nversion 27\n__lua__\nfunction _draw() cls() end\n")
-	})
-
-	var launched []butlerd.RuntimeLaunchParams
-	messages.RuntimeLaunch.TestRegister(h, func(rc *butlerd.RequestContext, params butlerd.RuntimeLaunchParams) (*butlerd.RuntimeLaunchResult, error) {
-		launched = append(launched, params)
-		return &butlerd.RuntimeLaunchResult{}, nil
 	})
 
 	game := bi.FetchGame(_game.ID)
@@ -50,39 +43,20 @@ func Test_LaunchContentUpload(t *testing.T) {
 	})
 	must(err)
 
-	// without a runtime the cart is not a target, so the folder is all
-	// there is and it opens as before
-	plainRes, err := messages.LaunchGetTargets.TestCall(rc, butlerd.LaunchGetTargetsParams{
+	targetsRes, err := messages.LaunchGetTargets.TestCall(rc, butlerd.LaunchGetTargetsParams{
 		CaveID: queueRes.CaveID,
 	})
 	must(err)
-	require.Len(t, plainRes.Targets, 1)
-	assert.EqualValues(butlerd.LaunchStrategyShell, plainRes.Targets[0].Strategy.Strategy)
-	assert.EqualValues("Open folder", plainRes.Targets[0].Action.Name)
-
-	targetsRes, err := messages.LaunchGetTargets.TestCall(rc, butlerd.LaunchGetTargetsParams{
-		CaveID:   queueRes.CaveID,
-		Runtimes: []string{"pico8-cart"},
-	})
-	must(err)
-	require.Len(t, targetsRes.Targets, 2)
+	require.Len(t, targetsRes.Targets, 1)
+	assert.EqualValues(butlerd.LaunchStrategyShell, targetsRes.Targets[0].Strategy.Strategy)
 	assert.EqualValues("Open folder", targetsRes.Targets[0].Action.Name)
 	assert.EqualValues("folder-open", targetsRes.Targets[0].Action.Icon)
-	assert.EqualValues(butlerd.LaunchStrategyShell, targetsRes.Targets[0].Strategy.Strategy)
-	cart := targetsRes.Targets[1]
-	assert.EqualValues(butlerd.LaunchStrategyRuntime, cart.Strategy.Strategy)
-	assert.EqualValues(dash.FlavorPico8Cart, cart.Strategy.Candidate.Flavor)
 
-	// a client that cannot open folders is left with the cart alone
-	_, err = messages.Launch.TestCall(rc, butlerd.LaunchParams{
-		CaveID:            queueRes.CaveID,
-		ProfileID:         profile.ID,
-		Runtimes:          []string{"pico8-cart"},
-		AllowedStrategies: []butlerd.LaunchStrategy{butlerd.LaunchStrategyRuntime},
-	})
+	inspection, err := messages.LaunchInspect.TestCall(rc, butlerd.LaunchInspectParams{CaveID: queueRes.CaveID})
 	must(err)
-	require.Len(t, launched, 1)
-	assert.EqualValues(cart.Strategy.FullTargetPath, launched[0].FullTargetPath)
+	require.Len(t, inspection.Candidates, 1)
+	assert.EqualValues("ufo.p8", inspection.Candidates[0].Path)
+	assert.EqualValues(dash.FlavorPico8Cart, inspection.Candidates[0].Flavor)
 
 	// source code with a manifest for a build that was never made: the
 	// manifest fails to resolve, and the folder must still open
@@ -109,8 +83,7 @@ path = "mooncannon{{EXT}}"
 	})
 	must(err)
 	sourceRes, err := messages.LaunchGetTargets.TestCall(rc, butlerd.LaunchGetTargetsParams{
-		CaveID:   sourceQueue.CaveID,
-		Runtimes: []string{"pico8-cart"},
+		CaveID: sourceQueue.CaveID,
 	})
 	must(err)
 	require.Len(t, sourceRes.Targets, 1)

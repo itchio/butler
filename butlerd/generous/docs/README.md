@@ -8260,17 +8260,6 @@ transient.</p>
 </td>
 </tr>
 <tr>
-<td><code>runtimes</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-<td><p><span class="tag">Optional</span> Payload flavors the client can run with a runtime of its own, in
-dash&rsquo;s vocabulary: &ldquo;love&rdquo;, &ldquo;godot-pck&rdquo;, &ldquo;rom:nes&rdquo;, &ldquo;rom:gba&rdquo;, or
-&ldquo;rom&rdquo; for every console. Matching payloads are returned with the
-<code class="typename"><span class="type builtin-type">LaunchStrategyRuntime</span></code> strategy, for the client to launch itself;
-butler never runs them. When empty, payloads are only listed when
-nothing else is launchable, as before.</p>
-</td>
-</tr>
-<tr>
 <td><code>deepProbe</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
 <td><p><span class="tag">Optional</span> Fill the dependency record of native candidates: imports, glibc
@@ -8278,15 +8267,6 @@ version, SDL version and how it is linked, display libraries
 (see LinuxInfo and WindowsInfo). Parses section tables of every
 native executable in the install folder, so it costs more than
 the default sniff; leave it off unless the client acts on it.</p>
-</td>
-</tr>
-<tr>
-<td><code>unpackedAppImages</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-<td><p><span class="tag">Optional</span> The client runs an AppImage from a tree unpacked next to it
-(X.AppImage.d/AppRun) rather than mounting the image. An image
-whose tree has an AppRun is left out of the targets so the AppRun
-is listed in its place.</p>
 </td>
 </tr>
 </table>
@@ -8331,15 +8311,7 @@ transient.</p>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 <tr>
-<td><code>runtimes</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-</tr>
-<tr>
 <td><code>deepProbe</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-</tr>
-<tr>
-<td><code>unpackedAppImages</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
 </tr>
 </table>
@@ -8462,23 +8434,6 @@ refresh metadata over the network before this check.</p>
 </td>
 </tr>
 <tr>
-<td><code>runtimes</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-<td><p><span class="tag">Optional</span> Payload flavors the client runs with a runtime of its own, as for
-<code class="typename"><span class="type" data-tip-selector="#LaunchGetTargetsParams__TypeHint">Launch.GetTargets</span></code>. Matching payloads become targets with the
-<code class="typename"><span class="type builtin-type">LaunchStrategyRuntime</span></code> strategy, which are launched by asking the
-client (<code class="typename"><span class="type" data-tip-selector="#RuntimeLaunchParams__TypeHint">RuntimeLaunch</span></code>). Pass the same list that produced the
-target being launched, or the target will not be found.</p>
-</td>
-</tr>
-<tr>
-<td><code>unpackedAppImages</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-<td><p><span class="tag">Optional</span> Pass the same value that produced the target being launched, see
-<code class="typename"><span class="type" data-tip-selector="#LaunchGetTargetsParams__TypeHint">Launch.GetTargets</span></code>.</p>
-</td>
-</tr>
-<tr>
 <td><code>defaults</code></td>
 <td><code class="typename"><span class="type" data-tip-selector="#LaunchDefaults__TypeHint">LaunchDefaults</span></code></td>
 <td><p><span class="tag">Optional</span> Client-supplied defaults for knobs that both the explicit params and
@@ -8547,14 +8502,6 @@ whole.</p>
 <tr>
 <td><code>allowedStrategies</code></td>
 <td><code class="typename"><span class="type">LaunchStrategy</span>[]</code></td>
-</tr>
-<tr>
-<td><code>runtimes</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-</tr>
-<tr>
-<td><code>unpackedAppImages</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
 </tr>
 <tr>
 <td><code>defaults</code></td>
@@ -8833,11 +8780,8 @@ sandbox is set up (if enabled), and the game is actually running.</p>
 <tr>
 <td><code>pid</code></td>
 <td><code class="typename"><span class="type builtin-type">number</span></code></td>
-<td><p><span class="tag">Optional</span> The process butler started, when it runs the game itself: the
-game&rsquo;s, or the wrapper&rsquo;s around it (a sandbox, or <code>open</code> for a
-macOS bundle). Absent for a launch butler does not run (html, url,
-shell, runtime). A client that must name the game to something
-outside butler, such as a firmware&rsquo;s kill hotkey, names this.</p>
+<td><p><span class="tag">Optional</span> PID of the game process or the wrapper Butler started, such as a
+sandbox or <code>open</code> for a macOS bundle. Only set for native launches.</p>
 </td>
 </tr>
 </table>
@@ -9174,110 +9118,6 @@ game, ideally in an embedded browser.</p>
 
 <div id="HTMLLaunchResult__TypeHint" class="tip-content">
 <p>HTMLLaunch  <a href="#/?id=htmllaunch-">(Go to definition)</a></p>
-
-</div>
-
-### RuntimeLaunch (client caller)
-
-
-<p>
-<p>Ask the client to run a payload with a runtime of its own: a ROM in
-its emulator, a LÖVE game in its LÖVE. This is how a client that
-manages the game process itself keeps butler&rsquo;s bookkeeping. Sent
-during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code> for a <code class="typename"><span class="type builtin-type">LaunchStrategyRuntime</span></code> target, after
-<code class="typename"><span class="type" data-tip-selector="#LaunchRunningNotification__TypeHint">LaunchRunning</span></code>; the play session and the cave&rsquo;s play
-time run from then until the reply.</p>
-
-<p>Reply when the game has exited. A plain reply is a normal exit, an
-error reply is a failure or crash and fails the launch. butler never
-sees the process, so it cannot end it: when the launch is cancelled,
-the client ends the game itself.</p>
-
-</p>
-
-<p>
-<span class="header">Parameters</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>fullTargetPath</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p>Absolute path of the payload: a file, or a folder for engines that
-run one (a LÖVE game with its main.lua at the root).</p>
-</td>
-</tr>
-<tr>
-<td><code>candidate</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span></code></td>
-<td><p>What the payload is, as dash found it: the flavor, and for ROMs
-the system in Engine.Details.</p>
-</td>
-</tr>
-<tr>
-<td><code>args</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-<td><p><span class="tag">Optional</span> Command-line arguments from the manifest action, if any</p>
-</td>
-</tr>
-<tr>
-<td><code>env</code></td>
-<td><code class="typename"><span class="type builtin-type">{ [key: string]: string }</span></code></td>
-<td><p><span class="tag">Optional</span> Environment variables from the manifest action, if any</p>
-</td>
-</tr>
-</table>
-
-
-
-<p>
-<span class="header">Result</span> <em>none</em>
-</p>
-
-
-<div id="RuntimeLaunchParams__TypeHint" class="tip-content">
-<p>RuntimeLaunch (client caller) <a href="#/?id=runtimelaunch-client-caller">(Go to definition)</a></p>
-
-<p>
-<p>Ask the client to run a payload with a runtime of its own: a ROM in
-its emulator, a LÖVE game in its LÖVE. This is how a client that
-manages the game process itself keeps butler&rsquo;s bookkeeping. Sent
-during <code class="typename"><span class="type">Launch</span></code> for a <code class="typename"><span class="type builtin-type">LaunchStrategyRuntime</span></code> target, after
-<code class="typename"><span class="type">LaunchRunning</span></code>; the play session and the cave&rsquo;s play
-time run from then until the reply.</p>
-
-<p>Reply when the game has exited. A plain reply is a normal exit, an
-error reply is a failure or crash and fails the launch. butler never
-sees the process, so it cannot end it: when the launch is cancelled,
-the client ends the game itself.</p>
-
-</p>
-
-<table class="field-table">
-<tr>
-<td><code>fullTargetPath</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-<tr>
-<td><code>candidate</code></td>
-<td><code class="typename"><span class="type">Candidate</span></code></td>
-</tr>
-<tr>
-<td><code>args</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
-</tr>
-<tr>
-<td><code>env</code></td>
-<td><code class="typename"><span class="type builtin-type">{ [key: string]: string }</span></code></td>
-</tr>
-</table>
-
-</div>
-
-
-<div id="RuntimeLaunchResult__TypeHint" class="tip-content">
-<p>RuntimeLaunch  <a href="#/?id=runtimelaunch-">(Go to definition)</a></p>
 
 </div>
 
@@ -12669,14 +12509,6 @@ it is for is told by the target&rsquo;s own strategy and candidate.</p>
 <td><code>"shell"</code></td>
 <td></td>
 </tr>
-<tr>
-<td><code>"runtime"</code></td>
-<td><p>A payload (ROM, .love, Godot pack, &hellip;) the client said it has a
-runtime for. FullTargetPath is the file or folder to run, and
-Candidate carries the flavor, engine, and version. Butler has no
-launcher for this strategy: the client runs it.</p>
-</td>
-</tr>
 </table>
 
 
@@ -12699,9 +12531,6 @@ launcher for this strategy: the client runs it.</p>
 </tr>
 <tr>
 <td><code>"shell"</code></td>
-</tr>
-<tr>
-<td><code>"runtime"</code></td>
 </tr>
 </table>
 

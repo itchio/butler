@@ -2895,20 +2895,8 @@
             "type": "string"
           },
           {
-            "name": "runtimes",
-            "doc": "Payload flavors the client can run with a runtime of its own, in\ndash's vocabulary: \"love\", \"godot-pck\", \"rom:nes\", \"rom:gba\", or\n\"rom\" for every console. Matching payloads are returned with the\n@@LaunchStrategyRuntime strategy, for the client to launch itself;\nbutler never runs them. When empty, payloads are only listed when\nnothing else is launchable, as before.",
-            "type": "string[]",
-            "optional": true
-          },
-          {
             "name": "deepProbe",
             "doc": "Fill the dependency record of native candidates: imports, glibc\nversion, SDL version and how it is linked, display libraries\n(see LinuxInfo and WindowsInfo). Parses section tables of every\nnative executable in the install folder, so it costs more than\nthe default sniff; leave it off unless the client acts on it.",
-            "type": "boolean",
-            "optional": true
-          },
-          {
-            "name": "unpackedAppImages",
-            "doc": "The client runs an AppImage from a tree unpacked next to it\n(X.AppImage.d/AppRun) rather than mounting the image. An image\nwhose tree has an AppRun is left out of the targets so the AppRun\nis listed in its place.",
             "type": "boolean",
             "optional": true
           }
@@ -2987,18 +2975,6 @@
             "name": "allowedStrategies",
             "doc": "When non-empty, declares the launch strategies this client can\nserve. Targets using other strategies are excluded from selection;\nif none remain, or an explicit target or the cave's saved launch\ntarget names an excluded one, the launch fails with\nCodeLaunchStrategyNotAllowed before any launcher or session side\neffects. Checked under the install folder lock, so it is\nnot subject to the Launch.GetTargets race. Target discovery may still\nrefresh metadata over the network before this check.",
             "type": "LaunchStrategy[]",
-            "optional": true
-          },
-          {
-            "name": "runtimes",
-            "doc": "Payload flavors the client runs with a runtime of its own, as for\n@@LaunchGetTargetsParams. Matching payloads become targets with the\n@@LaunchStrategyRuntime strategy, which are launched by asking the\nclient (@@RuntimeLaunchParams). Pass the same list that produced the\ntarget being launched, or the target will not be found.",
-            "type": "string[]",
-            "optional": true
-          },
-          {
-            "name": "unpackedAppImages",
-            "doc": "Pass the same value that produced the target being launched, see\n@@LaunchGetTargetsParams.",
-            "type": "boolean",
             "optional": true
           },
           {
@@ -3192,40 +3168,6 @@
             "name": "env",
             "doc": "Environment variables, to pass as `global.Itch.env`",
             "type": "{ [key: string]: string }"
-          }
-        ]
-      },
-      "result": {
-        "fields": null
-      }
-    },
-    {
-      "method": "RuntimeLaunch",
-      "doc": "Ask the client to run a payload with a runtime of its own: a ROM in\nits emulator, a LÖVE game in its LÖVE. This is how a client that\nmanages the game process itself keeps butler's bookkeeping. Sent\nduring @@LaunchParams for a @@LaunchStrategyRuntime target, after\n@@LaunchRunningNotification; the play session and the cave's play\ntime run from then until the reply.\n\nReply when the game has exited. A plain reply is a normal exit, an\nerror reply is a failure or crash and fails the launch. butler never\nsees the process, so it cannot end it: when the launch is cancelled,\nthe client ends the game itself.",
-      "caller": "server",
-      "params": {
-        "fields": [
-          {
-            "name": "fullTargetPath",
-            "doc": "Absolute path of the payload: a file, or a folder for engines that\nrun one (a LÖVE game with its main.lua at the root).",
-            "type": "string"
-          },
-          {
-            "name": "candidate",
-            "doc": "What the payload is, as dash found it: the flavor, and for ROMs\nthe system in Engine.Details.",
-            "type": "Candidate"
-          },
-          {
-            "name": "args",
-            "doc": "Command-line arguments from the manifest action, if any",
-            "type": "string[]",
-            "optional": true
-          },
-          {
-            "name": "env",
-            "doc": "Environment variables from the manifest action, if any",
-            "type": "{ [key: string]: string }",
-            "optional": true
           }
         ]
       },
@@ -4318,7 +4260,7 @@
         "fields": [
           {
             "name": "pid",
-            "doc": "The process butler started, when it runs the game itself: the\ngame's, or the wrapper's around it (a sandbox, or `open` for a\nmacOS bundle). Absent for a launch butler does not run (html, url,\nshell, runtime). A client that must name the game to something\noutside butler, such as a firmware's kill hotkey, names this.\n",
+            "doc": "PID of the game process or the wrapper Butler started, such as a\nsandbox or `open` for a macOS bundle. Only set for native launches.\n",
             "type": "number",
             "optional": true
           }
@@ -6774,11 +6716,6 @@
       "fields": null
     },
     {
-      "name": "RuntimeLaunchResult",
-      "doc": "",
-      "fields": null
-    },
-    {
       "name": "URLLaunchResult",
       "doc": "",
       "fields": null
@@ -9230,11 +9167,6 @@
           "name": "Shell",
           "doc": "",
           "value": "shell"
-        },
-        {
-          "name": "Runtime",
-          "doc": "A payload (ROM, .love, Godot pack, ...) the client said it has a\nruntime for. FullTargetPath is the file or folder to run, and\nCandidate carries the flavor, engine, and version. Butler has no\nlauncher for this strategy: the client runs it.",
-          "value": "runtime"
         }
       ]
     },

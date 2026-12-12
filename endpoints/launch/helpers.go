@@ -141,12 +141,8 @@ type getTargetsParams struct {
 	info withInstallFolderInfo
 	// wrappers this machine has for executables of other platforms (wine)
 	runners []manager.Runner
-	// payload flavors the client runs itself, see LaunchGetTargetsParams
-	runtimes []dash.Flavor
 	// fill imports, glibc, SDL and display info on native candidates
 	deepProbe bool
-	// list an unpacked AppImage's AppRun instead of the image
-	unpackedAppImages bool
 }
 
 type getTargetsResult struct {
@@ -189,7 +185,7 @@ func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTarget
 	// take the folder away.
 	contentUpload := upload != nil && isContentUploadType(upload.Type)
 
-	targets, err := resolveTargets(rc, appManifest, verdict, info, params.runners, params.runtimes, params.unpackedAppImages)
+	targets, err := resolveTargets(rc, appManifest, verdict, info, params.runners)
 	if err != nil {
 		if !contentUpload {
 			return nil, err
@@ -342,8 +338,6 @@ func resolveTargets(rc *butlerd.RequestContext,
 	verdict *dash.Verdict,
 	info withInstallFolderInfo,
 	runners []manager.Runner,
-	runtimes []dash.Flavor,
-	unpackedAppImages bool,
 ) ([]*butlerd.LaunchTarget, error) {
 	consumer := rc.Consumer
 
@@ -363,7 +357,7 @@ func resolveTargets(rc *butlerd.RequestContext,
 		var firstActionErr error
 
 		for _, action := range appManifest.Actions {
-			target, err := resolveAction(rc.Ctx, consumer, m, info.installFolder, action, runtimes)
+			target, err := resolveAction(rc.Ctx, consumer, m, info.installFolder, action)
 			if err != nil {
 				failedActionCount++
 				if firstActionErr == nil {
@@ -394,28 +388,18 @@ func resolveTargets(rc *butlerd.RequestContext,
 
 	consumer.Infof("Scanning the install folder for launch targets")
 	filterParams := dash.FilterParams{
-		OS:                m.runtime.OS(),
-		Arch:              m.runtime.Arch(),
-		Runtimes:          slices.Clone(runtimes),
-		UnpackedAppImages: unpackedAppImages,
+		OS:   m.runtime.OS(),
+		Arch: m.runtime.Arch(),
 	}
 	for _, runner := range m.runners {
 		if runner.Platform == ox.PlatformWindows {
-			filterParams.Runtimes = append(filterParams.Runtimes, dash.FlavorNativeWindows, dash.FlavorScriptWindows)
+			filterParams.Runtimes = []dash.Flavor{dash.FlavorNativeWindows, dash.FlavorScriptWindows}
 			break
 		}
 	}
 
 	filtered := verdict.Filter(consumer, filterParams)
 	for _, candidate := range filtered.Candidates {
-		if dash.MatchesRuntime(candidate, runtimes) {
-			target := RuntimeLaunchTarget(info.installFolder, candidate)
-			here, _ := m.placementFor(nil)
-			here.applyTo(target)
-			targets = append(targets, target)
-			continue
-		}
-
 		where, ok := m.placementFor(flavorToPlatform(candidate.Flavor))
 		if !ok {
 			consumer.Warnf("Nothing here runs (%s), skipping", candidate.Path)
@@ -445,15 +429,11 @@ func resolveAction(ctx context.Context,
 	m machine,
 	installFolder string,
 	action manifest.Action,
-	runtimes []dash.Flavor,
 ) (*butlerd.LaunchTarget, error) {
 	finish := func(target *butlerd.LaunchTarget, where placement) *butlerd.LaunchTarget {
 		where.applyTo(target)
 		if action.Platform == "" {
 			target.Action.Platform = where.runtime.Platform
-		}
-		if len(where.runners) == 0 {
-			target = runtimeTargetForAction(ctx, consumer, target, runtimes)
 		}
 		return target
 	}

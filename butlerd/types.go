@@ -3473,15 +3473,6 @@ type LaunchGetTargetsParams struct {
 	// The ID of the cave to list launch targets for
 	CaveID string `json:"caveId"`
 
-	// Payload flavors the client can run with a runtime of its own, in
-	// dash's vocabulary: "love", "godot-pck", "rom:nes", "rom:gba", or
-	// "rom" for every console. Matching payloads are returned with the
-	// @@LaunchStrategyRuntime strategy, for the client to launch itself;
-	// butler never runs them. When empty, payloads are only listed when
-	// nothing else is launchable, as before.
-	// @optional
-	Runtimes []string `json:"runtimes,omitempty"`
-
 	// Fill the dependency record of native candidates: imports, glibc
 	// version, SDL version and how it is linked, display libraries
 	// (see LinuxInfo and WindowsInfo). Parses section tables of every
@@ -3489,13 +3480,6 @@ type LaunchGetTargetsParams struct {
 	// the default sniff; leave it off unless the client acts on it.
 	// @optional
 	DeepProbe bool `json:"deepProbe,omitempty"`
-
-	// The client runs an AppImage from a tree unpacked next to it
-	// (X.AppImage.d/AppRun) rather than mounting the image. An image
-	// whose tree has an AppRun is left out of the targets so the AppRun
-	// is listed in its place.
-	// @optional
-	UnpackedAppImages bool `json:"unpackedAppImages,omitempty"`
 }
 
 func (p LaunchGetTargetsParams) Validate() error {
@@ -3581,19 +3565,6 @@ type LaunchParams struct {
 	// refresh metadata over the network before this check.
 	// @optional
 	AllowedStrategies []LaunchStrategy `json:"allowedStrategies,omitempty"`
-
-	// Payload flavors the client runs with a runtime of its own, as for
-	// @@LaunchGetTargetsParams. Matching payloads become targets with the
-	// @@LaunchStrategyRuntime strategy, which are launched by asking the
-	// client (@@RuntimeLaunchParams). Pass the same list that produced the
-	// target being launched, or the target will not be found.
-	// @optional
-	Runtimes []string `json:"runtimes,omitempty"`
-
-	// Pass the same value that produced the target being launched, see
-	// @@LaunchGetTargetsParams.
-	// @optional
-	UnpackedAppImages bool `json:"unpackedAppImages,omitempty"`
 
 	// Client-supplied defaults for knobs that both the explicit params and
 	// the cave's settings leave unset, typically sourced from a frontend's
@@ -3806,11 +3777,8 @@ type ExternalLaunchWaitResult struct {
 //
 // @category Launch
 type LaunchRunningNotification struct {
-	// The process butler started, when it runs the game itself: the
-	// game's, or the wrapper's around it (a sandbox, or `open` for a
-	// macOS bundle). Absent for a launch butler does not run (html, url,
-	// shell, runtime). A client that must name the game to something
-	// outside butler, such as a firmware's kill hotkey, names this.
+	// PID of the game process or the wrapper Butler started, such as a
+	// sandbox or `open` for a macOS bundle. Only set for native launches.
 	//
 	// @optional
 	Pid int64 `json:"pid,omitempty"`
@@ -3914,46 +3882,6 @@ func (p HTMLLaunchParams) Validate() error {
 }
 
 type HTMLLaunchResult struct {
-}
-
-// Ask the client to run a payload with a runtime of its own: a ROM in
-// its emulator, a LÖVE game in its LÖVE. This is how a client that
-// manages the game process itself keeps butler's bookkeeping. Sent
-// during @@LaunchParams for a @@LaunchStrategyRuntime target, after
-// @@LaunchRunningNotification; the play session and the cave's play
-// time run from then until the reply.
-//
-// Reply when the game has exited. A plain reply is a normal exit, an
-// error reply is a failure or crash and fails the launch. butler never
-// sees the process, so it cannot end it: when the launch is cancelled,
-// the client ends the game itself.
-//
-// @category Launch
-// @caller server
-type RuntimeLaunchParams struct {
-	// Absolute path of the payload: a file, or a folder for engines that
-	// run one (a LÖVE game with its main.lua at the root).
-	FullTargetPath string `json:"fullTargetPath"`
-	// What the payload is, as dash found it: the flavor, and for ROMs
-	// the system in Engine.Details.
-	Candidate *dash.Candidate `json:"candidate"`
-
-	// Command-line arguments from the manifest action, if any
-	// @optional
-	Args []string `json:"args,omitempty"`
-	// Environment variables from the manifest action, if any
-	// @optional
-	Env map[string]string `json:"env,omitempty"`
-}
-
-func (p RuntimeLaunchParams) Validate() error {
-	return validation.ValidateStruct(&p,
-		validation.Field(&p.FullTargetPath, validation.Required),
-		validation.Field(&p.Candidate, validation.Required),
-	)
-}
-
-type RuntimeLaunchResult struct {
 }
 
 // Ask the client to perform an URL launch, ie. open an address

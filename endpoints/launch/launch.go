@@ -8,7 +8,6 @@ import (
 	"github.com/itchio/butler/butlerd/messages"
 	"github.com/itchio/butler/cmd/operate"
 	"github.com/itchio/butler/manager"
-	"github.com/itchio/dash"
 	itchio "github.com/itchio/go-itchio"
 	"github.com/itchio/httpkit/neterr"
 	"github.com/itchio/hush/manifest"
@@ -35,16 +34,10 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 	}, func(info withInstallFolderInfo) error {
 		settings := caveSettings(rc, info.cave)
 
-		var runtimes []dash.Flavor
-		for _, r := range params.Runtimes {
-			runtimes = append(runtimes, dash.Flavor(r))
-		}
 		runners := manager.FindRunners(rc.Consumer)
 		targetRes, err := getTargets(rc, getTargetsParams{
-			info:              info,
-			runners:           runners,
-			runtimes:          runtimes,
-			unpackedAppImages: params.UnpackedAppImages,
+			info:    info,
+			runners: runners,
 		})
 		if err != nil {
 			return err
