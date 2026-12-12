@@ -1,31 +1,18 @@
 package launch
 
 import (
-	"context"
-	"fmt"
-	"sync"
-	"sync/atomic"
-	"time"
-
 	goerrors "errors"
-
-	"github.com/pkg/errors"
-
-	"crawshaw.io/sqlite"
+	"fmt"
 
 	"github.com/itchio/butler/butlerd"
-	"github.com/itchio/butler/butlerd/horror"
 	"github.com/itchio/butler/butlerd/messages"
 	"github.com/itchio/butler/cmd/operate"
-	"github.com/itchio/butler/database/models"
 	"github.com/itchio/butler/manager"
 	"github.com/itchio/dash"
-	"github.com/itchio/hush/manifest"
-
-	"github.com/itchio/httpkit/neterr"
-	"github.com/itchio/ox"
-
 	itchio "github.com/itchio/go-itchio"
+	"github.com/itchio/httpkit/neterr"
+	"github.com/itchio/hush/manifest"
+	"github.com/pkg/errors"
 )
 
 var ErrCandidateDisappeared = goerrors.New("candidate disappeared from disk!")
@@ -38,29 +25,14 @@ func Register(router *butlerd.Router) {
 
 func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.LaunchResult, error) {
 	consumer := rc.Consumer
-	var res *butlerd.LaunchResult
 
-	err := withInstallFolderLock(withInstallFolderLockParams{
+	err := withLaunch(withLaunchParams{
 		rc:        rc,
 		caveID:    params.CaveID,
 		profileID: params.ProfileID,
 		reason:    "Launch",
 	}, func(info withInstallFolderInfo) error {
-		cave := info.cave
-		installFolder := info.installFolder
-		access := info.access
-		runtime := info.runtime
-
-		game := cave.Game
-		settings := caveSettings(rc, cave)
-
-		consumer.Infof("→ Launching %s", operate.GameToString(game))
-		consumer.Infof("   (%s) is our install folder", installFolder)
-
-		err := ensureLicenseAcceptance(rc, installFolder)
-		if err != nil {
-			return errors.WithStack(err)
-		}
+		settings := caveSettings(rc, info.cave)
 
 		var runtimes []dash.Flavor
 		for _, r := range params.Runtimes {
@@ -187,14 +159,6 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			return errors.WithStack(err)
 		}
 
-		var workingDirectory = ""
-		var args = []string{}
-		var env = make(map[string]string)
-		env["ITCHIO_APP"] = "1"
-
-		args = append(args, target.Action.Args...)
-		fullTargetPath := target.Strategy.FullTargetPath
-
 		// per-game settings apply when the client leaves a knob unset, so
 		// clients that don't resolve settings themselves (headless) match
 		// the app's behavior
@@ -206,9 +170,9 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			consumer.Warnf("Custom command template does not apply to %s launches", target.Strategy.Strategy)
 		}
 
-		err = requestAPIKeyIfNecessary(rc, target.Action, game, access, env)
+		args, env, err := prepareLaunch(rc, info, target.Action)
 		if err != nil {
-			return errors.WithMessage(err, "While requesting API key")
+			return err
 		}
 
 		sandboxPref := params.Sandbox
@@ -235,133 +199,43 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			consumer.Infof("Launching through (%s)", runner.Wrapper.WrapperBinary)
 		}
 
-		tracksSession := launcherTracksSession(launcher)
-
-		var (
-			sessionWatcherDone chan struct{}
-			sessionStartedChan chan time.Time
-			sessionEndedChan   chan sessionEnd
-			sessionCancel      context.CancelFunc
-			startSessionOnce   sync.Once
-			localStartedAt     atomic.Pointer[time.Time]
-		)
-		sessionStarted := func() {}
-
-		if tracksSession {
-			sessionWatcherDone = make(chan struct{})
-			sessionStartedChan = make(chan time.Time, 1)
-			sessionEndedChan = make(chan sessionEnd, 1)
-
-			var sessionCtx context.Context
-			sessionCtx, sessionCancel = context.WithCancel(rc.Ctx)
-			defer sessionCancel()
-
-			tracker := &sessionTracker{
-				consumer:     consumer,
-				client:       rc.Client(access.APIKey),
-				gameID:       cave.GameID,
-				uploadID:     cave.UploadID,
-				buildID:      cave.BuildID,
-				credentials:  access.Credentials,
-				platform:     interactionPlatform(runtime),
-				architecture: interactionArchitecture(runtime),
-				persistSummary: func(summary *itchio.UserGameInteractionsSummary) {
-					// detached: the final summary lands after a force close
-					// has already cancelled rc.Ctx
-					err := rc.WithConnDetached(func(conn *sqlite.Conn) {
-						if err := models.SaveUserGameInteractionSummary(conn, access.ProfileID, cave.GameID, summary); err != nil {
-							consumer.Warnf("Could not persist interaction summary: %+v", err)
-						}
-					})
-					if err != nil {
-						consumer.Warnf("Could not persist interaction summary: %+v", err)
-					}
-				},
-			}
-
-			go func() {
-				defer close(sessionWatcherDone)
-				defer horror.RecoverAndLog(consumer)
-				tracker.run(sessionCtx, sessionStartedChan, sessionEndedChan)
-			}()
-
-			sessionStarted = func() {
-				startSessionOnce.Do(func() {
-					startedAt := time.Now()
-					localStartedAt.Store(&startedAt)
-					sessionStartedChan <- startedAt
-				})
-			}
-		}
-
 		launcherParams := LauncherParams{
 			RequestContext: rc,
 			Ctx:            rc.Ctx,
 
-			FullTargetPath:   fullTargetPath,
-			Candidate:        target.Strategy.Candidate,
-			AppManifest:      targetRes.appManifest,
-			Action:           target.Action,
-			Sandbox:          sandbox,
-			SandboxOptions:   resolveSandboxOptions(params.SandboxOptions, settings, params.Defaults),
-			WorkingDirectory: workingDirectory,
-			Args:             args,
-			Env:              env,
-			CommandTemplate:  commandTemplate,
+			FullTargetPath:  target.Strategy.FullTargetPath,
+			Candidate:       target.Strategy.Candidate,
+			AppManifest:     targetRes.appManifest,
+			Action:          target.Action,
+			Sandbox:         sandbox,
+			SandboxOptions:  resolveSandboxOptions(params.SandboxOptions, settings, params.Defaults),
+			Args:            args,
+			Env:             env,
+			CommandTemplate: commandTemplate,
 
 			PrereqsDir:    params.PrereqsDir,
 			ForcePrereqs:  params.ForcePrereqs,
-			Access:        access.OnlyAPIKey(),
-			InstallFolder: installFolder,
+			Access:        info.access.OnlyAPIKey(),
+			InstallFolder: info.installFolder,
 			Runner:        runner,
 			PrefixFolder:  info.prefixFolder,
 
-			SessionStarted: sessionStarted,
+			SessionStarted: func() {},
 		}
 
-		err = launcher.Do(launcherParams)
-		launchEndedAt := time.Now()
-
-		if tracksSession {
-			sessionEndedChan <- sessionEnd{at: launchEndedAt, crashed: err != nil}
-
-			// go-itchio's retry backoffs are not context-aware, so this is a soft bound.
-			consumer.Debugf("Waiting on session watcher...")
-			select {
-			case <-sessionWatcherDone:
-				consumer.Debugf("Session watcher completed")
-			case <-time.After(finalSessionUpdateTimeout + sessionWatcherJoinGrace):
-				consumer.Warnf("Timed out waiting on session watcher")
-			}
-			sessionCancel()
-
-			// Reload because the session watcher may have updated the cave.
-			// Detached: play time must be recorded even when rc.Ctx was
-			// cancelled by a force close.
-			if startedAt := localStartedAt.Load(); startedAt != nil {
-				dbErr := rc.WithConnDetached(func(conn *sqlite.Conn) {
-					if fresh := models.CaveByID(conn, cave.ID); fresh != nil {
-						fresh.RecordLocalPlayTime(launchEndedAt.Sub(*startedAt), launchEndedAt)
-						fresh.Save(conn)
-					}
-				})
-				if dbErr != nil {
-					consumer.Warnf("Could not record local play time: %+v", dbErr)
-				}
-			}
+		if !launcherTracksSession(launcher) {
+			return launcher.Do(launcherParams)
 		}
-
-		if err != nil {
-			return err
-		}
-
-		res = &butlerd.LaunchResult{}
-		return nil
+		return withLaunchSession(rc, info, func(started func()) (bool, error) {
+			launcherParams.SessionStarted = started
+			err := launcher.Do(launcherParams)
+			return err != nil, err
+		})
 	})
 	if err != nil {
 		return nil, err
 	}
-	return res, nil
+	return &butlerd.LaunchResult{}, nil
 }
 
 func strategyAllowed(allowed []butlerd.LaunchStrategy, s butlerd.LaunchStrategy) bool {
@@ -376,13 +250,25 @@ func strategyAllowed(allowed []butlerd.LaunchStrategy, s butlerd.LaunchStrategy)
 	return false
 }
 
-func requestAPIKeyIfNecessary(rc *butlerd.RequestContext, manifestAction *manifest.Action, game *itchio.Game, access *operate.GameAccess, env map[string]string) error {
-	consumer := rc.Consumer
-
-	if manifestAction.Scope == "" {
-		// nothing to do
-		return nil
+// prepareLaunch builds the arguments and itch environment for the chosen
+// action. A client launching its own executable may have no manifest action.
+func prepareLaunch(rc *butlerd.RequestContext, info withInstallFolderInfo, action *manifest.Action) ([]string, map[string]string, error) {
+	env := map[string]string{"ITCHIO_APP": "1"}
+	args := []string{}
+	if action == nil {
+		return args, env, nil
 	}
+	args = append(args, action.Args...)
+	if action.Scope != "" {
+		if err := requestAPIKey(rc, action, info.cave.Game, info.access, env); err != nil {
+			return nil, nil, errors.WithMessage(err, "While requesting API key")
+		}
+	}
+	return args, env, nil
+}
+
+func requestAPIKey(rc *butlerd.RequestContext, manifestAction *manifest.Action, game *itchio.Game, access *operate.GameAccess, env map[string]string) error {
+	consumer := rc.Consumer
 
 	const onlyPermittedScope = "profile:me"
 	if manifestAction.Scope != onlyPermittedScope {
@@ -409,30 +295,4 @@ func requestAPIKeyIfNecessary(rc *butlerd.RequestContext, manifestAction *manife
 	env["ITCHIO_API_KEY"] = res.Key
 	env["ITCHIO_API_KEY_EXPIRES_AT"] = res.ExpiresAt
 	return nil
-}
-
-func interactionPlatform(runtime ox.Runtime) itchio.SessionPlatform {
-	switch runtime.Platform {
-	case ox.PlatformLinux:
-		return itchio.SessionPlatformLinux
-	case ox.PlatformWindows:
-		return itchio.SessionPlatformWindows
-	case ox.PlatformOSX:
-		return itchio.SessionPlatformMacOS
-	}
-	return itchio.SessionPlatform("")
-}
-
-func interactionArchitecture(runtime ox.Runtime) itchio.SessionArchitecture {
-	switch runtime.Arch() {
-	case "amd64":
-		return itchio.SessionArchitectureAmd64
-	case "arm64":
-		return itchio.SessionArchitectureArm64
-	case "386":
-		return itchio.SessionArchitecture386
-	case "arm":
-		return itchio.SessionArchitectureArm
-	}
-	return itchio.SessionArchitecture("")
 }

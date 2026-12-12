@@ -16,7 +16,7 @@ import (
 	validation "github.com/go-ozzo/ozzo-validation"
 )
 
-type withInstallFolderLockParams struct {
+type withLaunchParams struct {
 	rc        *butlerd.RequestContext
 	caveID    string
 	profileID int64
@@ -32,26 +32,33 @@ type withInstallFolderInfo struct {
 }
 
 func resolveCaveFolder(rc *butlerd.RequestContext, caveID string) (withInstallFolderInfo, error) {
-	cave := operate.ValidateCave(rc, caveID)
-	var installFolder, prefixFolder string
+	var info withInstallFolderInfo
 	rc.WithConn(func(conn *sqlite.Conn) {
-		installFolder = cave.GetInstallFolder(conn)
-		prefixFolder = cave.GetPrefixFolder(conn)
+		info.cave = models.CaveByID(conn, caveID)
+		if info.cave == nil {
+			return
+		}
+		info.cave.Preload(conn)
+		info.installFolder = info.cave.GetInstallFolder(conn)
+		info.prefixFolder = info.cave.GetPrefixFolder(conn)
 	})
-
-	_, err := os.Stat(installFolder)
-	if err != nil && os.IsNotExist(err) {
+	// An uninstall can remove the cave while a launch waits for the lock.
+	if info.cave == nil {
 		return withInstallFolderInfo{}, &butlerd.RpcError{
 			Code:    int64(butlerd.CodeInstallFolderDisappeared),
-			Message: fmt.Sprintf("Could not find install folder (%s)", installFolder),
+			Message: fmt.Sprintf("Could not find installation for cave (%s)", caveID),
 		}
 	}
 
-	return withInstallFolderInfo{
-		cave:          cave,
-		installFolder: installFolder,
-		prefixFolder:  prefixFolder,
-	}, nil
+	_, err := os.Stat(info.installFolder)
+	if err != nil && os.IsNotExist(err) {
+		return withInstallFolderInfo{}, &butlerd.RpcError{
+			Code:    int64(butlerd.CodeInstallFolderDisappeared),
+			Message: fmt.Sprintf("Could not find install folder (%s)", info.installFolder),
+		}
+	}
+
+	return info, nil
 }
 
 func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profileID int64) (withInstallFolderInfo, error) {
@@ -78,7 +85,9 @@ func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profile
 	return info, nil
 }
 
-func withInstallFolderLock(params withInstallFolderLockParams, f func(info withInstallFolderInfo) error) error {
+// withLaunch holds the install lock from license acceptance through the
+// executor's final session update.
+func withLaunch(params withLaunchParams, f func(info withInstallFolderInfo) error) error {
 	err := validation.ValidateStruct(&params,
 		validation.Field(&params.rc, validation.Required),
 		validation.Field(&params.caveID, validation.Required),
@@ -91,17 +100,32 @@ func withInstallFolderLock(params withInstallFolderLockParams, f func(info withI
 	rc := params.rc
 	consumer := rc.Consumer
 
-	info, err := resolveInstallFolderInfo(rc, params.caveID, params.profileID)
+	initial, err := resolveCaveFolder(rc, params.caveID)
 	if err != nil {
 		return err
 	}
 
-	rlock := runlock.New(consumer, info.installFolder)
+	rlock := runlock.New(consumer, initial.installFolder)
 	err = rlock.Lock(rc.Ctx, params.reason)
 	if err != nil {
 		return errors.WithStack(err)
 	}
 	defer rlock.Unlock()
 
+	// An update may have completed while we waited. Use the build and
+	// credentials for the files we are about to launch.
+	info, err := resolveInstallFolderInfo(rc, params.caveID, params.profileID)
+	if err != nil {
+		return err
+	}
+	if info.installFolder != initial.installFolder {
+		return errors.WithMessage(butlerd.CodeInstallFolderDisappeared, "install folder changed while waiting for launch")
+	}
+
+	consumer.Infof("→ Launching %s", operate.GameToString(info.cave.Game))
+	consumer.Infof("   (%s) is our install folder", info.installFolder)
+	if err := ensureLicenseAcceptance(rc, info.installFolder); err != nil {
+		return errors.WithStack(err)
+	}
 	return f(info)
 }

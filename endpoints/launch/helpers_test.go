@@ -565,3 +565,31 @@ func TestResolveTargets_SeveralRunners(t *testing.T) {
 		t.Fatalf("expected a target the machine runs to ignore the saved runner, got %+v, %v", runner, err)
 	}
 }
+
+func TestPrepareLaunchUnscoped(t *testing.T) {
+	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
+	info := withInstallFolderInfo{}
+	action := &manifest.Action{Args: []string{"--windowed"}}
+	args, env, err := prepareLaunch(rc, info, action)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(args, action.Args) {
+		t.Fatalf("unexpected launch arguments: %v", args)
+	}
+	// Execution can add runner-specific settings without changing the
+	// manifest or a subsequent launch's base environment.
+	args[0] = "--fullscreen"
+	env["WINEPREFIX"] = "/prefix"
+	if action.Args[0] != "--windowed" {
+		t.Fatal("launcher mutated the manifest arguments")
+	}
+
+	args, env, err = prepareLaunch(rc, info, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(args) != 0 || len(env) != 1 || env["ITCHIO_APP"] != "1" {
+		t.Fatal("launch without an action should only set ITCHIO_APP")
+	}
+}
