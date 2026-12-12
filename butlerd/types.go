@@ -5054,3 +5054,45 @@ func (p PublishSteamSyncCancelParams) Validate() error {
 type PublishSteamSyncCancelResult struct {
 	DidCancel bool `json:"didCancel"`
 }
+
+// Scan a cave's install folder for executables, scripts and game payloads
+// across all platforms. The result lists all detected candidates and
+// pairs each manifest action with its matching files and folders.
+//
+// @name Launch.Inspect
+// @category Launch
+// @caller client
+type LaunchInspectParams struct {
+	CaveID string `json:"caveId"`
+
+	// Inspect native executables for dependencies such as imported libraries,
+	// required glibc versions and SDL versions. This adds work per executable.
+	// @optional
+	DeepProbe bool `json:"deepProbe,omitempty"`
+}
+
+func (p LaunchInspectParams) Validate() error {
+	return validation.ValidateStruct(&p, validation.Field(&p.CaveID, validation.Required))
+}
+
+type LaunchInspectResult struct {
+	InstallFolder string `json:"installFolder"`
+	// Includes helper programs. Multiple flavors can share a path.
+	Candidates []*dash.Candidate `json:"candidates"`
+	// Manifest order, including actions with no local matches.
+	Actions []InspectedAction `json:"actions"`
+}
+
+type InspectedAction struct {
+	Action  manifest.Action `json:"action"`
+	Matches []ActionMatch   `json:"matches"`
+}
+
+type ActionMatch struct {
+	// Slash-separated launch path relative to the installation root.
+	// For symlinks this may differ from the scanned candidate path.
+	RelativePath string `json:"relativePath"`
+	// Metadata for the matched file or folder when its format is recognized.
+	// @optional
+	Candidate *dash.Candidate `json:"candidate,omitempty"`
+}

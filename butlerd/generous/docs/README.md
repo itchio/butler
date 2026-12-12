@@ -9407,6 +9407,109 @@ The user may choose to proceed with the launch anyway.</p>
 
 </div>
 
+### Launch.Inspect (client request)
+
+
+<p>
+<p>Scan a cave&rsquo;s install folder for executables, scripts and game payloads
+across all platforms. The result lists all detected candidates and
+pairs each manifest action with its matching files and folders.</p>
+
+</p>
+
+<p>
+<span class="header">Parameters</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>caveId</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>deepProbe</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+<td><p><span class="tag">Optional</span> Inspect native executables for dependencies such as imported libraries,
+required glibc versions and SDL versions. This adds work per executable.</p>
+</td>
+</tr>
+</table>
+
+
+
+<p>
+<span class="header">Result</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>installFolder</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>candidates</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span>[]</code></td>
+<td><p>Includes helper programs. Multiple flavors can share a path.</p>
+</td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#InspectedAction__TypeHint">InspectedAction</span>[]</code></td>
+<td><p>Manifest order, including actions with no local matches.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="LaunchInspectParams__TypeHint" class="tip-content">
+<p>Launch.Inspect (client request) <a href="#/?id=launchinspect-client-request">(Go to definition)</a></p>
+
+<p>
+<p>Scan a cave&rsquo;s install folder for executables, scripts and game payloads
+across all platforms. The result lists all detected candidates and
+pairs each manifest action with its matching files and folders.</p>
+
+</p>
+
+<table class="field-table">
+<tr>
+<td><code>caveId</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>deepProbe</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+</tr>
+</table>
+
+</div>
+
+
+<div id="LaunchInspectResult__TypeHint" class="tip-content">
+<p>LaunchInspect  <a href="#/?id=launchinspect-">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>installFolder</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>candidates</code></td>
+<td><code class="typename"><span class="type">Candidate</span>[]</code></td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td><code class="typename"><span class="type">InspectedAction</span>[]</code></td>
+</tr>
+</table>
+
+</div>
+
 
 ## Clean Downloads Category
 
@@ -16040,6 +16143,89 @@ Type alias for string
 <tr>
 <td><code>upToDate</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+</tr>
+</table>
+
+</div>
+
+### InspectedAction (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>action</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Action__TypeHint">Action</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>matches</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#ActionMatch__TypeHint">ActionMatch</span>[]</code></td>
+<td></td>
+</tr>
+</table>
+
+
+<div id="InspectedAction__TypeHint" class="tip-content">
+<p>InspectedAction (struct) <a href="#/?id=inspectedaction-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>action</code></td>
+<td><code class="typename"><span class="type">Action</span></code></td>
+</tr>
+<tr>
+<td><code>matches</code></td>
+<td><code class="typename"><span class="type">ActionMatch</span>[]</code></td>
+</tr>
+</table>
+
+</div>
+
+### ActionMatch (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p>Slash-separated launch path relative to the installation root.
+For symlinks this may differ from the scanned candidate path.</p>
+</td>
+</tr>
+<tr>
+<td><code>candidate</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span></code></td>
+<td><p><span class="tag">Optional</span> Metadata for the matched file or folder when its format is recognized.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="ActionMatch__TypeHint" class="tip-content">
+<p>ActionMatch (struct) <a href="#/?id=actionmatch-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>candidate</code></td>
+<td><code class="typename"><span class="type">Candidate</span></code></td>
 </tr>
 </table>
 

@@ -67,6 +67,16 @@ args = ["--windowed"]
 	})
 	must(err)
 
+	snapshot, err := messages.LaunchInspect.TestCall(rc, butlerd.LaunchInspectParams{CaveID: queueRes.CaveID})
+	require.NoError(t, err)
+	require.Len(t, snapshot.Actions, 1)
+	play := snapshot.Actions[0]
+	require.Equal(t, []string{"--windowed"}, play.Action.Args)
+	require.Len(t, play.Matches, 1)
+	require.Equal(t, ".", play.Matches[0].RelativePath)
+	require.NotNil(t, play.Matches[0].Candidate)
+	require.Equal(t, dash.FlavorLove, play.Matches[0].Candidate.Flavor)
+
 	targetsRes, err := messages.LaunchGetTargets.TestCall(rc, butlerd.LaunchGetTargetsParams{
 		CaveID:   queueRes.CaveID,
 		Runtimes: []string{"love"},

@@ -31,7 +31,7 @@ type withInstallFolderInfo struct {
 	runtime       ox.Runtime
 }
 
-func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profileID int64) (withInstallFolderInfo, error) {
+func resolveCaveFolder(rc *butlerd.RequestContext, caveID string) (withInstallFolderInfo, error) {
 	cave := operate.ValidateCave(rc, caveID)
 	var installFolder, prefixFolder string
 	rc.WithConn(func(conn *sqlite.Conn) {
@@ -47,28 +47,35 @@ func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profile
 		}
 	}
 
+	return withInstallFolderInfo{
+		cave:          cave,
+		installFolder: installFolder,
+		prefixFolder:  prefixFolder,
+	}, nil
+}
+
+func resolveInstallFolderInfo(rc *butlerd.RequestContext, caveID string, profileID int64) (withInstallFolderInfo, error) {
+	info, err := resolveCaveFolder(rc, caveID)
+	if err != nil {
+		return withInstallFolderInfo{}, err
+	}
+
 	var access *operate.GameAccess
 	var accessErr error
 	rc.WithConn(func(conn *sqlite.Conn) {
 		if profileID != 0 {
-			access, accessErr = operate.StrictAccessForGameID(conn, cave.GameID, profileID)
+			access, accessErr = operate.StrictAccessForGameID(conn, info.cave.GameID, profileID)
 		} else {
-			access = operate.AccessForGameID(conn, cave.GameID)
+			access = operate.AccessForGameID(conn, info.cave.GameID)
 		}
 	})
 	if accessErr != nil {
 		return withInstallFolderInfo{}, accessErr
 	}
 
-	runtime := ox.CurrentRuntime()
-
-	return withInstallFolderInfo{
-		installFolder,
-		prefixFolder,
-		cave,
-		access,
-		runtime,
-	}, nil
+	info.runtime = ox.CurrentRuntime()
+	info.access = access
+	return info, nil
 }
 
 func withInstallFolderLock(params withInstallFolderLockParams, f func(info withInstallFolderInfo) error) error {

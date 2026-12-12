@@ -33,6 +33,7 @@ var ErrCandidateDisappeared = goerrors.New("candidate disappeared from disk!")
 func Register(router *butlerd.Router) {
 	messages.Launch.Register(router, Launch)
 	messages.LaunchGetTargets.Register(router, GetTargets)
+	messages.LaunchInspect.Register(router, Inspect)
 }
 
 func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.LaunchResult, error) {

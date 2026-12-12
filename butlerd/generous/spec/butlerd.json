@@ -3166,6 +3166,45 @@
       }
     },
     {
+      "method": "Launch.Inspect",
+      "doc": "Scan a cave's install folder for executables, scripts and game payloads\nacross all platforms. The result lists all detected candidates and\npairs each manifest action with its matching files and folders.",
+      "caller": "client",
+      "params": {
+        "fields": [
+          {
+            "name": "caveId",
+            "doc": "",
+            "type": "string"
+          },
+          {
+            "name": "deepProbe",
+            "doc": "Inspect native executables for dependencies such as imported libraries,\nrequired glibc versions and SDL versions. This adds work per executable.",
+            "type": "boolean",
+            "optional": true
+          }
+        ]
+      },
+      "result": {
+        "fields": [
+          {
+            "name": "installFolder",
+            "doc": "",
+            "type": "string"
+          },
+          {
+            "name": "candidates",
+            "doc": "Includes helper programs. Multiple flavors can share a path.",
+            "type": "Candidate[]"
+          },
+          {
+            "name": "actions",
+            "doc": "Manifest order, including actions with no local matches.",
+            "type": "InspectedAction[]"
+          }
+        ]
+      }
+    },
+    {
       "method": "CleanDownloads.Search",
       "doc": "Look for folders we can clean up in various download folders.\nThis finds anything that doesn't correspond to any current downloads\nwe know about.",
       "caller": "client",
@@ -7176,6 +7215,60 @@
           "name": "didCancel",
           "doc": "",
           "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "LaunchInspectResult",
+      "doc": "",
+      "fields": [
+        {
+          "name": "installFolder",
+          "doc": "",
+          "type": "string"
+        },
+        {
+          "name": "candidates",
+          "doc": "Includes helper programs. Multiple flavors can share a path.",
+          "type": "Candidate[]"
+        },
+        {
+          "name": "actions",
+          "doc": "Manifest order, including actions with no local matches.",
+          "type": "InspectedAction[]"
+        }
+      ]
+    },
+    {
+      "name": "InspectedAction",
+      "doc": "",
+      "fields": [
+        {
+          "name": "action",
+          "doc": "",
+          "type": "Action"
+        },
+        {
+          "name": "matches",
+          "doc": "",
+          "type": "ActionMatch[]"
+        }
+      ]
+    },
+    {
+      "name": "ActionMatch",
+      "doc": "",
+      "fields": [
+        {
+          "name": "relativePath",
+          "doc": "Slash-separated launch path relative to the installation root.\nFor symlinks this may differ from the scanned candidate path.",
+          "type": "string"
+        },
+        {
+          "name": "candidate",
+          "doc": "Metadata for the matched file or folder when its format is recognized.",
+          "type": "Candidate",
+          "optional": true
         }
       ]
     },

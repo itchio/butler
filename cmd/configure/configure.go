@@ -68,20 +68,14 @@ func do(ctx *mansion.Context) {
 	})
 }
 
-func Do(ctx context.Context, params Params) (*dash.Verdict, error) {
-	consumer := params.Consumer
+// Scan returns the unfiltered verdict without changing file permissions.
+func Scan(ctx context.Context, path string, consumer *state.Consumer, deepProbe bool) (*dash.Verdict, error) {
+	return scan(ctx, Params{Path: path, Consumer: consumer, DeepProbe: deepProbe}, nil)
+}
 
-	root := params.Path
-
-	startTime := time.Now()
-
-	var stats *dash.VerdictStats
-	if params.ShowStats {
-		stats = &dash.VerdictStats{}
-	}
-
-	verdict, err := dash.Configure(ctx, root, dash.ConfigureParams{
-		Consumer:  consumer,
+func scan(ctx context.Context, params Params, stats *dash.VerdictStats) (*dash.Verdict, error) {
+	verdict, err := dash.Configure(ctx, params.Path, dash.ConfigureParams{
+		Consumer:  params.Consumer,
 		Filter:    filtering.FilterPaths,
 		Stats:     stats,
 		DeepProbe: params.DeepProbe,
@@ -94,6 +88,24 @@ func Do(ctx context.Context, params Params) (*dash.Verdict, error) {
 		for _, c := range verdict.Candidates {
 			c.Spell = nil
 		}
+	}
+
+	return verdict, nil
+}
+
+func Do(ctx context.Context, params Params) (*dash.Verdict, error) {
+	consumer := params.Consumer
+
+	startTime := time.Now()
+
+	var stats *dash.VerdictStats
+	if params.ShowStats {
+		stats = &dash.VerdictStats{}
+	}
+
+	verdict, err := scan(ctx, params, stats)
+	if err != nil {
+		return nil, err
 	}
 
 	fixedExecs, err := dash.FixPermissions(verdict, dash.FixPermissionsParams{

@@ -4301,6 +4301,46 @@ func (r *PrereqsFailedType) Call(rc *butlerd.RequestContext, params butlerd.Prer
 
 var PrereqsFailed *PrereqsFailedType
 
+// Launch.Inspect (Request)
+
+type LaunchInspectType struct {}
+
+var _ RequestMessage = (*LaunchInspectType)(nil)
+
+func (r *LaunchInspectType) Method() string {
+  return "Launch.Inspect"
+}
+
+func (r *LaunchInspectType) Register(router router, f func(*butlerd.RequestContext, butlerd.LaunchInspectParams) (*butlerd.LaunchInspectResult, error)) {
+  router.Register("Launch.Inspect", func (rc *butlerd.RequestContext) (interface{}, error) {
+    var params butlerd.LaunchInspectParams
+    err := json.Unmarshal(*rc.Params, &params)
+    if err != nil {
+    	return nil, &butlerd.RpcError{Code: jsonrpc2.CodeParseError, Message: err.Error()}
+    }
+    err = params.Validate()
+    if err != nil {
+    	return nil, err
+    }
+    res, err := f(rc, params)
+    if err != nil {
+    	return nil, err
+    }
+    if res == nil {
+    	return nil, errors.New("internal error: nil result for Launch.Inspect")
+    }
+    return res, nil
+  })
+}
+
+func (r *LaunchInspectType) TestCall(rc *butlerd.RequestContext, params butlerd.LaunchInspectParams) (*butlerd.LaunchInspectResult, error) {
+  var result butlerd.LaunchInspectResult
+  err := rc.Call("Launch.Inspect", params, &result)
+  return &result, err
+}
+
+var LaunchInspect *LaunchInspectType
+
 
 //==============================
 // Clean Downloads
@@ -5560,6 +5600,7 @@ func EnsureAllRequests(router *butlerd.Router) {
   if _, ok := router.Handlers["SnoozeCave"]; !ok { panic("missing request handler for (SnoozeCave)") }
   if _, ok := router.Handlers["Launch.GetTargets"]; !ok { panic("missing request handler for (Launch.GetTargets)") }
   if _, ok := router.Handlers["Launch"]; !ok { panic("missing request handler for (Launch)") }
+  if _, ok := router.Handlers["Launch.Inspect"]; !ok { panic("missing request handler for (Launch.Inspect)") }
   if _, ok := router.Handlers["CleanDownloads.Search"]; !ok { panic("missing request handler for (CleanDownloads.Search)") }
   if _, ok := router.Handlers["CleanDownloads.Apply"]; !ok { panic("missing request handler for (CleanDownloads.Apply)") }
   if _, ok := router.Handlers["System.StatFS"]; !ok { panic("missing request handler for (System.StatFS)") }
