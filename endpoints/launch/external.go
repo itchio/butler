@@ -3,6 +3,7 @@ package launch
 import (
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/butlerd/messages"
@@ -146,21 +147,26 @@ func selectExternalTarget(snapshot *butlerd.LaunchInspectResult, selector butler
 // bits. Let dash identify all affected files, then apply the changes through
 // the install root so a symlink cannot redirect a repair outside the cave.
 func repairLaunchPermissions(root *os.Root, consumer *state.Consumer, candidates []*dash.Candidate) error {
-	paths, err := dash.FixPermissions(&dash.Verdict{BasePath: root.Name(), Candidates: candidates}, dash.FixPermissionsParams{
+	// FixPermissions clears the mode of every candidate it is given.
+	scratch := make([]*dash.Candidate, len(candidates))
+	for i, c := range candidates {
+		clone := *c
+		scratch[i] = &clone
+	}
+	paths, err := dash.FixPermissions(&dash.Verdict{BasePath: root.Name(), Candidates: scratch}, dash.FixPermissionsParams{
 		Consumer: consumer, DryRun: true,
 	})
 	if err != nil {
 		return err
 	}
 	for _, path := range paths {
-		file, err := root.Open(filepath.FromSlash(path))
-		if err != nil {
+		if err := root.Chmod(filepath.FromSlash(path), 0755); err != nil {
 			return err
 		}
-		err = file.Chmod(0755)
-		file.Close()
-		if err != nil {
-			return err
+	}
+	for _, c := range candidates {
+		if slices.Contains(paths, c.Path) {
+			c.Mode = c.Mode&^0777 | 0755
 		}
 	}
 	return nil

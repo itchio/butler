@@ -86,9 +86,10 @@ func TestExternalTargetPermissions(t *testing.T) {
 	_, _, err = resolveExternalTarget(rc, dir, butlerd.LaunchExternalSelector{RelativePath: "run.sh", Flavor: dash.FlavorROM})
 	require.ErrorIs(t, err, butlerd.CodeLaunchTargetNotFound)
 	checkExecutable(false)
-	_, _, err = resolveExternalTarget(rc, dir, butlerd.LaunchExternalSelector{RelativePath: "run.sh", Flavor: dash.FlavorScript})
+	target, _, err := resolveExternalTarget(rc, dir, butlerd.LaunchExternalSelector{RelativePath: "run.sh", Flavor: dash.FlavorScript})
 	require.NoError(t, err)
 	checkExecutable(true)
+	require.EqualValues(t, 0755, target.Candidate.Mode&0777)
 
 	outside := filepath.Join(t.TempDir(), "outside")
 	require.NoError(t, os.WriteFile(outside, nil, 0644))
