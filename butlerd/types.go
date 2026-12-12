@@ -2,8 +2,10 @@ package butlerd
 
 import (
 	"fmt"
-	"github.com/itchio/dash"
 	"time"
+
+	"github.com/itchio/butler/butlerd/jsonrpc2"
+	"github.com/itchio/dash"
 
 	"github.com/itchio/hush"
 	"github.com/itchio/hush/manifest"
@@ -3412,6 +3414,48 @@ type SnoozeCaveResult struct {
 // Launch
 //----------------------------------------------------------------------
 
+// Scan a cave's install folder for executables, scripts and game payloads
+// across all platforms. The result lists all detected candidates and
+// pairs each manifest action with its matching files and folders.
+//
+// @name Launch.Inspect
+// @category Launch
+// @caller client
+type LaunchInspectParams struct {
+	CaveID string `json:"caveId"`
+
+	// Inspect native executables for dependencies such as imported libraries,
+	// required glibc versions and SDL versions. This adds work per executable.
+	// @optional
+	DeepProbe bool `json:"deepProbe,omitempty"`
+}
+
+func (p LaunchInspectParams) Validate() error {
+	return validation.ValidateStruct(&p, validation.Field(&p.CaveID, validation.Required))
+}
+
+type LaunchInspectResult struct {
+	InstallFolder string `json:"installFolder"`
+	// Includes helper programs. Multiple flavors can share a path.
+	Candidates []*dash.Candidate `json:"candidates"`
+	// Manifest order, including actions with no local matches.
+	Actions []InspectedAction `json:"actions"`
+}
+
+type InspectedAction struct {
+	Action  manifest.Action `json:"action"`
+	Matches []ActionMatch   `json:"matches"`
+}
+
+type ActionMatch struct {
+	// Slash-separated launch path relative to the installation root.
+	// For symlinks this may differ from the scanned candidate path.
+	RelativePath string `json:"relativePath"`
+	// Metadata for the matched file or folder when its format is recognized.
+	// @optional
+	Candidate *dash.Candidate `json:"candidate,omitempty"`
+}
+
 // List the launch targets found for a cave, without launching anything.
 // This is the same list @@LaunchParams considers when picking (or asking
 // the client to pick) what to launch.
@@ -3653,6 +3697,108 @@ func (p LaunchParams) Validate() error {
 }
 
 type LaunchResult struct {
+}
+
+// Prepare an installed game for the client to run. Butler holds the
+// installation lock, checks license acceptance and tracks playtime.
+// Keep the connection open and answer @@ExternalLaunchParams followed
+// by @@ExternalLaunchWaitParams when the game starts.
+//
+// @name Launch.External
+// @category Launch
+// @caller client
+type LaunchExternalParams struct {
+	CaveID string `json:"caveId"`
+	// Profile to credit for the session. Defaults to a profile with access.
+	// @optional
+	ProfileID int64 `json:"profileId,omitempty"`
+	// Select an entry from @@LaunchInspectParams. Omit when the client
+	// supplies its own executable and only needs the base environment.
+	// @optional
+	Target *LaunchExternalSelector `json:"target,omitempty"`
+}
+
+func (p LaunchExternalParams) Validate() error {
+	if p.CaveID == "" {
+		return &RpcError{Code: jsonrpc2.CodeInvalidParams, Message: "caveId is required"}
+	}
+	if p.Target == nil {
+		return nil
+	}
+	if p.Target.RelativePath == "" {
+		return &RpcError{Code: jsonrpc2.CodeInvalidParams, Message: "target.relativePath is required"}
+	}
+	if (p.Target.ActionName == "") != (p.Target.ActionPath == "") {
+		return &RpcError{Code: jsonrpc2.CodeInvalidParams, Message: "supply target.actionName and target.actionPath together"}
+	}
+	return nil
+}
+
+type LaunchExternalResult struct{}
+
+type LaunchExternalSelector struct {
+	// RelativePath of an action match, or Path of a scanned candidate.
+	RelativePath string `json:"relativePath"`
+	// Select one format when a file contains multiple candidates.
+	// @optional
+	Flavor dash.Flavor `json:"flavor,omitempty"`
+	// Supply both the original action name and path to use its arguments and scope.
+	// @optional
+	ActionName string `json:"actionName,omitempty"`
+	// Original manifest path, including any {{EXT}} template.
+	// @optional
+	ActionPath string `json:"actionPath,omitempty"`
+}
+
+type ExternalLaunchTarget struct {
+	RelativePath   string `json:"relativePath"`
+	FullTargetPath string `json:"fullTargetPath"`
+	// @optional
+	Candidate *dash.Candidate `json:"candidate,omitempty"`
+	// @optional
+	Action *manifest.Action `json:"action,omitempty"`
+}
+
+// Start the game and reply as soon as the process has started. Keep its
+// exit status for @@ExternalLaunchWaitParams, even if it exits immediately.
+// The client is responsible for process cleanup if the connection closes.
+//
+// @category Launch
+// @caller server
+type ExternalLaunchParams struct {
+	InstallFolder string `json:"installFolder"`
+	// @optional
+	Target *ExternalLaunchTarget `json:"target,omitempty"`
+	// @optional
+	WorkingDirectory string `json:"workingDirectory,omitempty"`
+	// Arguments from the selected action.
+	Args []string `json:"args"`
+	// Environment for the game. May contain scoped credentials.
+	Env map[string]string `json:"env"`
+}
+
+func (p ExternalLaunchParams) Validate() error {
+	return validation.ValidateStruct(&p, validation.Field(&p.InstallFolder, validation.Required))
+}
+
+type ExternalLaunchResult struct {
+	// Return false for cancellation or a failed spawn. True starts the play session.
+	Started *bool `json:"started"`
+}
+
+// Wait for the game to exit and reply with its outcome. Butler records
+// playtime from the start acknowledgement through this reply.
+//
+// @name ExternalLaunch.Wait
+// @category Launch
+// @caller server
+type ExternalLaunchWaitParams struct{}
+
+func (p ExternalLaunchWaitParams) Validate() error { return nil }
+
+type ExternalLaunchWaitResult struct {
+	// A deliberate quit counts as a normal exit.
+	Crashed *bool `json:"crashed"`
 }
 
 // Sent during @@LaunchParams, when the game is configured, prerequisites are installed
@@ -5053,46 +5199,4 @@ func (p PublishSteamSyncCancelParams) Validate() error {
 
 type PublishSteamSyncCancelResult struct {
 	DidCancel bool `json:"didCancel"`
-}
-
-// Scan a cave's install folder for executables, scripts and game payloads
-// across all platforms. The result lists all detected candidates and
-// pairs each manifest action with its matching files and folders.
-//
-// @name Launch.Inspect
-// @category Launch
-// @caller client
-type LaunchInspectParams struct {
-	CaveID string `json:"caveId"`
-
-	// Inspect native executables for dependencies such as imported libraries,
-	// required glibc versions and SDL versions. This adds work per executable.
-	// @optional
-	DeepProbe bool `json:"deepProbe,omitempty"`
-}
-
-func (p LaunchInspectParams) Validate() error {
-	return validation.ValidateStruct(&p, validation.Field(&p.CaveID, validation.Required))
-}
-
-type LaunchInspectResult struct {
-	InstallFolder string `json:"installFolder"`
-	// Includes helper programs. Multiple flavors can share a path.
-	Candidates []*dash.Candidate `json:"candidates"`
-	// Manifest order, including actions with no local matches.
-	Actions []InspectedAction `json:"actions"`
-}
-
-type InspectedAction struct {
-	Action  manifest.Action `json:"action"`
-	Matches []ActionMatch   `json:"matches"`
-}
-
-type ActionMatch struct {
-	// Slash-separated launch path relative to the installation root.
-	// For symlinks this may differ from the scanned candidate path.
-	RelativePath string `json:"relativePath"`
-	// Metadata for the matched file or folder when its format is recognized.
-	// @optional
-	Candidate *dash.Candidate `json:"candidate,omitempty"`
 }

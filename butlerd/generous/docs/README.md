@@ -8128,6 +8128,109 @@ cave identifier.</p>
 
 ## Launch Category
 
+### Launch.Inspect (client request)
+
+
+<p>
+<p>Scan a cave&rsquo;s install folder for executables, scripts and game payloads
+across all platforms. The result lists all detected candidates and
+pairs each manifest action with its matching files and folders.</p>
+
+</p>
+
+<p>
+<span class="header">Parameters</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>caveId</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>deepProbe</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+<td><p><span class="tag">Optional</span> Inspect native executables for dependencies such as imported libraries,
+required glibc versions and SDL versions. This adds work per executable.</p>
+</td>
+</tr>
+</table>
+
+
+
+<p>
+<span class="header">Result</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>installFolder</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>candidates</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span>[]</code></td>
+<td><p>Includes helper programs. Multiple flavors can share a path.</p>
+</td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#InspectedAction__TypeHint">InspectedAction</span>[]</code></td>
+<td><p>Manifest order, including actions with no local matches.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="LaunchInspectParams__TypeHint" class="tip-content">
+<p>Launch.Inspect (client request) <a href="#/?id=launchinspect-client-request">(Go to definition)</a></p>
+
+<p>
+<p>Scan a cave&rsquo;s install folder for executables, scripts and game payloads
+across all platforms. The result lists all detected candidates and
+pairs each manifest action with its matching files and folders.</p>
+
+</p>
+
+<table class="field-table">
+<tr>
+<td><code>caveId</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>deepProbe</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+</tr>
+</table>
+
+</div>
+
+
+<div id="LaunchInspectResult__TypeHint" class="tip-content">
+<p>LaunchInspect  <a href="#/?id=launchinspect-">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>installFolder</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>candidates</code></td>
+<td><code class="typename"><span class="type">Candidate</span>[]</code></td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td><code class="typename"><span class="type">InspectedAction</span>[]</code></td>
+</tr>
+</table>
+
+</div>
+
 ### Launch.GetTargets (client request)
 
 
@@ -8464,6 +8567,251 @@ whole.</p>
 
 <div id="LaunchResult__TypeHint" class="tip-content">
 <p>Launch  <a href="#/?id=launch-">(Go to definition)</a></p>
+
+</div>
+
+### Launch.External (client request)
+
+
+<p>
+<p>Prepare an installed game for the client to run. Butler holds the
+installation lock, checks license acceptance and tracks playtime.
+Keep the connection open and answer <code class="typename"><span class="type" data-tip-selector="#ExternalLaunchParams__TypeHint">ExternalLaunch</span></code> followed
+by <code class="typename"><span class="type" data-tip-selector="#ExternalLaunchWaitParams__TypeHint">ExternalLaunch.Wait</span></code> when the game starts.</p>
+
+</p>
+
+<p>
+<span class="header">Parameters</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>caveId</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>profileId</code></td>
+<td><code class="typename"><span class="type builtin-type">number</span></code></td>
+<td><p><span class="tag">Optional</span> Profile to credit for the session. Defaults to a profile with access.</p>
+</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#LaunchExternalSelector__TypeHint">LaunchExternalSelector</span></code></td>
+<td><p><span class="tag">Optional</span> Select an entry from <code class="typename"><span class="type" data-tip-selector="#LaunchInspectParams__TypeHint">Launch.Inspect</span></code>. Omit when the client
+supplies its own executable and only needs the base environment.</p>
+</td>
+</tr>
+</table>
+
+
+
+<p>
+<span class="header">Result</span> <em>none</em>
+</p>
+
+
+<div id="LaunchExternalParams__TypeHint" class="tip-content">
+<p>Launch.External (client request) <a href="#/?id=launchexternal-client-request">(Go to definition)</a></p>
+
+<p>
+<p>Prepare an installed game for the client to run. Butler holds the
+installation lock, checks license acceptance and tracks playtime.
+Keep the connection open and answer <code class="typename"><span class="type">ExternalLaunch</span></code> followed
+by <code class="typename"><span class="type">ExternalLaunch.Wait</span></code> when the game starts.</p>
+
+</p>
+
+<table class="field-table">
+<tr>
+<td><code>caveId</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>profileId</code></td>
+<td><code class="typename"><span class="type builtin-type">number</span></code></td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td><code class="typename"><span class="type">LaunchExternalSelector</span></code></td>
+</tr>
+</table>
+
+</div>
+
+
+<div id="LaunchExternalResult__TypeHint" class="tip-content">
+<p>LaunchExternal  <a href="#/?id=launchexternal-">(Go to definition)</a></p>
+
+</div>
+
+### ExternalLaunch (client caller)
+
+
+<p>
+<p>Start the game and reply as soon as the process has started. Keep its
+exit status for <code class="typename"><span class="type" data-tip-selector="#ExternalLaunchWaitParams__TypeHint">ExternalLaunch.Wait</span></code>, even if it exits immediately.
+The client is responsible for process cleanup if the connection closes.</p>
+
+</p>
+
+<p>
+<span class="header">Parameters</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>installFolder</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#ExternalLaunchTarget__TypeHint">ExternalLaunchTarget</span></code></td>
+<td><p><span class="tag">Optional</span></p>
+</td>
+</tr>
+<tr>
+<td><code>workingDirectory</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p><span class="tag">Optional</span></p>
+</td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
+<td><p>Arguments from the selected action.</p>
+</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td><code class="typename"><span class="type builtin-type">{ [key: string]: string }</span></code></td>
+<td><p>Environment for the game. May contain scoped credentials.</p>
+</td>
+</tr>
+</table>
+
+
+
+<p>
+<span class="header">Result</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>started</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+<td><p>Return false for cancellation or a failed spawn. True starts the play session.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="ExternalLaunchParams__TypeHint" class="tip-content">
+<p>ExternalLaunch (client caller) <a href="#/?id=externallaunch-client-caller">(Go to definition)</a></p>
+
+<p>
+<p>Start the game and reply as soon as the process has started. Keep its
+exit status for <code class="typename"><span class="type">ExternalLaunch.Wait</span></code>, even if it exits immediately.
+The client is responsible for process cleanup if the connection closes.</p>
+
+</p>
+
+<table class="field-table">
+<tr>
+<td><code>installFolder</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td><code class="typename"><span class="type">ExternalLaunchTarget</span></code></td>
+</tr>
+<tr>
+<td><code>workingDirectory</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td><code class="typename"><span class="type builtin-type">{ [key: string]: string }</span></code></td>
+</tr>
+</table>
+
+</div>
+
+
+<div id="ExternalLaunchResult__TypeHint" class="tip-content">
+<p>ExternalLaunch  <a href="#/?id=externallaunch-">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>started</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+</tr>
+</table>
+
+</div>
+
+### ExternalLaunch.Wait (client caller)
+
+
+<p>
+<p>Wait for the game to exit and reply with its outcome. Butler records
+playtime from the start acknowledgement through this reply.</p>
+
+</p>
+
+<p>
+<span class="header">Parameters</span> <em>none</em>
+</p>
+
+
+
+<p>
+<span class="header">Result</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>crashed</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+<td><p>A deliberate quit counts as a normal exit.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="ExternalLaunchWaitParams__TypeHint" class="tip-content">
+<p>ExternalLaunch.Wait (client caller) <a href="#/?id=externallaunchwait-client-caller">(Go to definition)</a></p>
+
+<p>
+<p>Wait for the game to exit and reply with its outcome. Butler records
+playtime from the start acknowledgement through this reply.</p>
+
+</p>
+</div>
+
+
+<div id="ExternalLaunchWaitResult__TypeHint" class="tip-content">
+<p>ExternalLaunchWait  <a href="#/?id=externallaunchwait-">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>crashed</code></td>
+<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
+</tr>
+</table>
 
 </div>
 
@@ -9402,109 +9750,6 @@ The user may choose to proceed with the launch anyway.</p>
 <tr>
 <td><code>continue</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-</tr>
-</table>
-
-</div>
-
-### Launch.Inspect (client request)
-
-
-<p>
-<p>Scan a cave&rsquo;s install folder for executables, scripts and game payloads
-across all platforms. The result lists all detected candidates and
-pairs each manifest action with its matching files and folders.</p>
-
-</p>
-
-<p>
-<span class="header">Parameters</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>caveId</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td></td>
-</tr>
-<tr>
-<td><code>deepProbe</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-<td><p><span class="tag">Optional</span> Inspect native executables for dependencies such as imported libraries,
-required glibc versions and SDL versions. This adds work per executable.</p>
-</td>
-</tr>
-</table>
-
-
-
-<p>
-<span class="header">Result</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>installFolder</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td></td>
-</tr>
-<tr>
-<td><code>candidates</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span>[]</code></td>
-<td><p>Includes helper programs. Multiple flavors can share a path.</p>
-</td>
-</tr>
-<tr>
-<td><code>actions</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#InspectedAction__TypeHint">InspectedAction</span>[]</code></td>
-<td><p>Manifest order, including actions with no local matches.</p>
-</td>
-</tr>
-</table>
-
-
-<div id="LaunchInspectParams__TypeHint" class="tip-content">
-<p>Launch.Inspect (client request) <a href="#/?id=launchinspect-client-request">(Go to definition)</a></p>
-
-<p>
-<p>Scan a cave&rsquo;s install folder for executables, scripts and game payloads
-across all platforms. The result lists all detected candidates and
-pairs each manifest action with its matching files and folders.</p>
-
-</p>
-
-<table class="field-table">
-<tr>
-<td><code>caveId</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-<tr>
-<td><code>deepProbe</code></td>
-<td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-</tr>
-</table>
-
-</div>
-
-
-<div id="LaunchInspectResult__TypeHint" class="tip-content">
-<p>LaunchInspect  <a href="#/?id=launchinspect-">(Go to definition)</a></p>
-
-
-<table class="field-table">
-<tr>
-<td><code>installFolder</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-<tr>
-<td><code>candidates</code></td>
-<td><code class="typename"><span class="type">Candidate</span>[]</code></td>
-</tr>
-<tr>
-<td><code>actions</code></td>
-<td><code class="typename"><span class="type">InspectedAction</span>[]</code></td>
 </tr>
 </table>
 
@@ -14649,6 +14894,89 @@ performed whenever <code class="typename"><span class="type">Downloads.Drive</sp
 
 </div>
 
+### InspectedAction (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>action</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Action__TypeHint">Action</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>matches</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#ActionMatch__TypeHint">ActionMatch</span>[]</code></td>
+<td></td>
+</tr>
+</table>
+
+
+<div id="InspectedAction__TypeHint" class="tip-content">
+<p>InspectedAction (struct) <a href="#/?id=inspectedaction-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>action</code></td>
+<td><code class="typename"><span class="type">Action</span></code></td>
+</tr>
+<tr>
+<td><code>matches</code></td>
+<td><code class="typename"><span class="type">ActionMatch</span>[]</code></td>
+</tr>
+</table>
+
+</div>
+
+### ActionMatch (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p>Slash-separated launch path relative to the installation root.
+For symlinks this may differ from the scanned candidate path.</p>
+</td>
+</tr>
+<tr>
+<td><code>candidate</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span></code></td>
+<td><p><span class="tag">Optional</span> Metadata for the matched file or folder when its format is recognized.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="ActionMatch__TypeHint" class="tip-content">
+<p>ActionMatch (struct) <a href="#/?id=actionmatch-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>candidate</code></td>
+<td><code class="typename"><span class="type">Candidate</span></code></td>
+</tr>
+</table>
+
+</div>
+
 ### LaunchDefaults (struct)
 
 
@@ -14827,6 +15155,128 @@ See <code class="typename"><span class="type">Launch</span></code>.</p>
 <tr>
 <td><code>allowEnv</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span>[]</code></td>
+</tr>
+</table>
+
+</div>
+
+### LaunchExternalSelector (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p>RelativePath of an action match, or Path of a scanned candidate.</p>
+</td>
+</tr>
+<tr>
+<td><code>flavor</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Flavor__TypeHint">Flavor</span></code></td>
+<td><p><span class="tag">Optional</span> Select one format when a file contains multiple candidates.</p>
+</td>
+</tr>
+<tr>
+<td><code>actionName</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p><span class="tag">Optional</span> Supply both the original action name and path to use its arguments and scope.</p>
+</td>
+</tr>
+<tr>
+<td><code>actionPath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p><span class="tag">Optional</span> Original manifest path, including any {{EXT}} template.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="LaunchExternalSelector__TypeHint" class="tip-content">
+<p>LaunchExternalSelector (struct) <a href="#/?id=launchexternalselector-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>flavor</code></td>
+<td><code class="typename"><span class="type">Flavor</span></code></td>
+</tr>
+<tr>
+<td><code>actionName</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>actionPath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+</table>
+
+</div>
+
+### ExternalLaunchTarget (struct)
+
+
+
+<p>
+<span class="header">Fields</span> 
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>fullTargetPath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>candidate</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span></code></td>
+<td><p><span class="tag">Optional</span></p>
+</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#Action__TypeHint">Action</span></code></td>
+<td><p><span class="tag">Optional</span></p>
+</td>
+</tr>
+</table>
+
+
+<div id="ExternalLaunchTarget__TypeHint" class="tip-content">
+<p>ExternalLaunchTarget (struct) <a href="#/?id=externallaunchtarget-struct">(Go to definition)</a></p>
+
+
+<table class="field-table">
+<tr>
+<td><code>relativePath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>fullTargetPath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>candidate</code></td>
+<td><code class="typename"><span class="type">Candidate</span></code></td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code class="typename"><span class="type">Action</span></code></td>
 </tr>
 </table>
 
@@ -16143,89 +16593,6 @@ Type alias for string
 <tr>
 <td><code>upToDate</code></td>
 <td><code class="typename"><span class="type builtin-type">boolean</span></code></td>
-</tr>
-</table>
-
-</div>
-
-### InspectedAction (struct)
-
-
-
-<p>
-<span class="header">Fields</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>action</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Action__TypeHint">Action</span></code></td>
-<td></td>
-</tr>
-<tr>
-<td><code>matches</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#ActionMatch__TypeHint">ActionMatch</span>[]</code></td>
-<td></td>
-</tr>
-</table>
-
-
-<div id="InspectedAction__TypeHint" class="tip-content">
-<p>InspectedAction (struct) <a href="#/?id=inspectedaction-struct">(Go to definition)</a></p>
-
-
-<table class="field-table">
-<tr>
-<td><code>action</code></td>
-<td><code class="typename"><span class="type">Action</span></code></td>
-</tr>
-<tr>
-<td><code>matches</code></td>
-<td><code class="typename"><span class="type">ActionMatch</span>[]</code></td>
-</tr>
-</table>
-
-</div>
-
-### ActionMatch (struct)
-
-
-
-<p>
-<span class="header">Fields</span> 
-</p>
-
-
-<table class="field-table">
-<tr>
-<td><code>relativePath</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p>Slash-separated launch path relative to the installation root.
-For symlinks this may differ from the scanned candidate path.</p>
-</td>
-</tr>
-<tr>
-<td><code>candidate</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#Candidate__TypeHint">Candidate</span></code></td>
-<td><p><span class="tag">Optional</span> Metadata for the matched file or folder when its format is recognized.</p>
-</td>
-</tr>
-</table>
-
-
-<div id="ActionMatch__TypeHint" class="tip-content">
-<p>ActionMatch (struct) <a href="#/?id=actionmatch-struct">(Go to definition)</a></p>
-
-
-<table class="field-table">
-<tr>
-<td><code>relativePath</code></td>
-<td><code class="typename"><span class="type builtin-type">string</span></code></td>
-</tr>
-<tr>
-<td><code>candidate</code></td>
-<td><code class="typename"><span class="type">Candidate</span></code></td>
 </tr>
 </table>
 

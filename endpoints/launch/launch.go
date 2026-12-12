@@ -21,6 +21,7 @@ func Register(router *butlerd.Router) {
 	messages.Launch.Register(router, Launch)
 	messages.LaunchGetTargets.Register(router, GetTargets)
 	messages.LaunchInspect.Register(router, Inspect)
+	messages.LaunchExternal.Register(router, LaunchExternal)
 }
 
 func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.LaunchResult, error) {

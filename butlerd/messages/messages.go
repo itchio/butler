@@ -3756,6 +3756,46 @@ var SnoozeCave *SnoozeCaveType
 // Launch
 //==============================
 
+// Launch.Inspect (Request)
+
+type LaunchInspectType struct {}
+
+var _ RequestMessage = (*LaunchInspectType)(nil)
+
+func (r *LaunchInspectType) Method() string {
+  return "Launch.Inspect"
+}
+
+func (r *LaunchInspectType) Register(router router, f func(*butlerd.RequestContext, butlerd.LaunchInspectParams) (*butlerd.LaunchInspectResult, error)) {
+  router.Register("Launch.Inspect", func (rc *butlerd.RequestContext) (interface{}, error) {
+    var params butlerd.LaunchInspectParams
+    err := json.Unmarshal(*rc.Params, &params)
+    if err != nil {
+    	return nil, &butlerd.RpcError{Code: jsonrpc2.CodeParseError, Message: err.Error()}
+    }
+    err = params.Validate()
+    if err != nil {
+    	return nil, err
+    }
+    res, err := f(rc, params)
+    if err != nil {
+    	return nil, err
+    }
+    if res == nil {
+    	return nil, errors.New("internal error: nil result for Launch.Inspect")
+    }
+    return res, nil
+  })
+}
+
+func (r *LaunchInspectType) TestCall(rc *butlerd.RequestContext, params butlerd.LaunchInspectParams) (*butlerd.LaunchInspectResult, error) {
+  var result butlerd.LaunchInspectResult
+  err := rc.Call("Launch.Inspect", params, &result)
+  return &result, err
+}
+
+var LaunchInspect *LaunchInspectType
+
 // Launch.GetTargets (Request)
 
 type LaunchGetTargetsType struct {}
@@ -3835,6 +3875,126 @@ func (r *LaunchType) TestCall(rc *butlerd.RequestContext, params butlerd.LaunchP
 }
 
 var Launch *LaunchType
+
+// Launch.External (Request)
+
+type LaunchExternalType struct {}
+
+var _ RequestMessage = (*LaunchExternalType)(nil)
+
+func (r *LaunchExternalType) Method() string {
+  return "Launch.External"
+}
+
+func (r *LaunchExternalType) Register(router router, f func(*butlerd.RequestContext, butlerd.LaunchExternalParams) (*butlerd.LaunchExternalResult, error)) {
+  router.Register("Launch.External", func (rc *butlerd.RequestContext) (interface{}, error) {
+    var params butlerd.LaunchExternalParams
+    err := json.Unmarshal(*rc.Params, &params)
+    if err != nil {
+    	return nil, &butlerd.RpcError{Code: jsonrpc2.CodeParseError, Message: err.Error()}
+    }
+    err = params.Validate()
+    if err != nil {
+    	return nil, err
+    }
+    res, err := f(rc, params)
+    if err != nil {
+    	return nil, err
+    }
+    if res == nil {
+    	return nil, errors.New("internal error: nil result for Launch.External")
+    }
+    return res, nil
+  })
+}
+
+func (r *LaunchExternalType) TestCall(rc *butlerd.RequestContext, params butlerd.LaunchExternalParams) (*butlerd.LaunchExternalResult, error) {
+  var result butlerd.LaunchExternalResult
+  err := rc.Call("Launch.External", params, &result)
+  return &result, err
+}
+
+var LaunchExternal *LaunchExternalType
+
+// ExternalLaunch (Request)
+
+type ExternalLaunchType struct {}
+
+var _ RequestMessage = (*ExternalLaunchType)(nil)
+
+func (r *ExternalLaunchType) Method() string {
+  return "ExternalLaunch"
+}
+
+func (r *ExternalLaunchType) TestRegister(router router, f func(*butlerd.RequestContext, butlerd.ExternalLaunchParams) (*butlerd.ExternalLaunchResult, error)) {
+  router.Register("ExternalLaunch", func (rc *butlerd.RequestContext) (interface{}, error) {
+    var params butlerd.ExternalLaunchParams
+    err := json.Unmarshal(*rc.Params, &params)
+    if err != nil {
+    	return nil, &butlerd.RpcError{Code: jsonrpc2.CodeParseError, Message: err.Error()}
+    }
+    err = params.Validate()
+    if err != nil {
+    	return nil, err
+    }
+    res, err := f(rc, params)
+    if err != nil {
+    	return nil, err
+    }
+    if res == nil {
+    	return nil, errors.New("internal error: nil result for ExternalLaunch")
+    }
+    return res, nil
+  })
+}
+
+func (r *ExternalLaunchType) Call(rc *butlerd.RequestContext, params butlerd.ExternalLaunchParams) (*butlerd.ExternalLaunchResult, error) {
+  var result butlerd.ExternalLaunchResult
+  err := rc.Call("ExternalLaunch", params, &result)
+  return &result, err
+}
+
+var ExternalLaunch *ExternalLaunchType
+
+// ExternalLaunch.Wait (Request)
+
+type ExternalLaunchWaitType struct {}
+
+var _ RequestMessage = (*ExternalLaunchWaitType)(nil)
+
+func (r *ExternalLaunchWaitType) Method() string {
+  return "ExternalLaunch.Wait"
+}
+
+func (r *ExternalLaunchWaitType) TestRegister(router router, f func(*butlerd.RequestContext, butlerd.ExternalLaunchWaitParams) (*butlerd.ExternalLaunchWaitResult, error)) {
+  router.Register("ExternalLaunch.Wait", func (rc *butlerd.RequestContext) (interface{}, error) {
+    var params butlerd.ExternalLaunchWaitParams
+    err := json.Unmarshal(*rc.Params, &params)
+    if err != nil {
+    	return nil, &butlerd.RpcError{Code: jsonrpc2.CodeParseError, Message: err.Error()}
+    }
+    err = params.Validate()
+    if err != nil {
+    	return nil, err
+    }
+    res, err := f(rc, params)
+    if err != nil {
+    	return nil, err
+    }
+    if res == nil {
+    	return nil, errors.New("internal error: nil result for ExternalLaunch.Wait")
+    }
+    return res, nil
+  })
+}
+
+func (r *ExternalLaunchWaitType) Call(rc *butlerd.RequestContext, params butlerd.ExternalLaunchWaitParams) (*butlerd.ExternalLaunchWaitResult, error) {
+  var result butlerd.ExternalLaunchWaitResult
+  err := rc.Call("ExternalLaunch.Wait", params, &result)
+  return &result, err
+}
+
+var ExternalLaunchWait *ExternalLaunchWaitType
 
 // LaunchRunning (Notification)
 
@@ -4300,46 +4460,6 @@ func (r *PrereqsFailedType) Call(rc *butlerd.RequestContext, params butlerd.Prer
 }
 
 var PrereqsFailed *PrereqsFailedType
-
-// Launch.Inspect (Request)
-
-type LaunchInspectType struct {}
-
-var _ RequestMessage = (*LaunchInspectType)(nil)
-
-func (r *LaunchInspectType) Method() string {
-  return "Launch.Inspect"
-}
-
-func (r *LaunchInspectType) Register(router router, f func(*butlerd.RequestContext, butlerd.LaunchInspectParams) (*butlerd.LaunchInspectResult, error)) {
-  router.Register("Launch.Inspect", func (rc *butlerd.RequestContext) (interface{}, error) {
-    var params butlerd.LaunchInspectParams
-    err := json.Unmarshal(*rc.Params, &params)
-    if err != nil {
-    	return nil, &butlerd.RpcError{Code: jsonrpc2.CodeParseError, Message: err.Error()}
-    }
-    err = params.Validate()
-    if err != nil {
-    	return nil, err
-    }
-    res, err := f(rc, params)
-    if err != nil {
-    	return nil, err
-    }
-    if res == nil {
-    	return nil, errors.New("internal error: nil result for Launch.Inspect")
-    }
-    return res, nil
-  })
-}
-
-func (r *LaunchInspectType) TestCall(rc *butlerd.RequestContext, params butlerd.LaunchInspectParams) (*butlerd.LaunchInspectResult, error) {
-  var result butlerd.LaunchInspectResult
-  err := rc.Call("Launch.Inspect", params, &result)
-  return &result, err
-}
-
-var LaunchInspect *LaunchInspectType
 
 
 //==============================
@@ -5598,9 +5718,10 @@ func EnsureAllRequests(router *butlerd.Router) {
   if _, ok := router.Handlers["Downloads.Discard"]; !ok { panic("missing request handler for (Downloads.Discard)") }
   if _, ok := router.Handlers["CheckUpdate"]; !ok { panic("missing request handler for (CheckUpdate)") }
   if _, ok := router.Handlers["SnoozeCave"]; !ok { panic("missing request handler for (SnoozeCave)") }
+  if _, ok := router.Handlers["Launch.Inspect"]; !ok { panic("missing request handler for (Launch.Inspect)") }
   if _, ok := router.Handlers["Launch.GetTargets"]; !ok { panic("missing request handler for (Launch.GetTargets)") }
   if _, ok := router.Handlers["Launch"]; !ok { panic("missing request handler for (Launch)") }
-  if _, ok := router.Handlers["Launch.Inspect"]; !ok { panic("missing request handler for (Launch.Inspect)") }
+  if _, ok := router.Handlers["Launch.External"]; !ok { panic("missing request handler for (Launch.External)") }
   if _, ok := router.Handlers["CleanDownloads.Search"]; !ok { panic("missing request handler for (CleanDownloads.Search)") }
   if _, ok := router.Handlers["CleanDownloads.Apply"]; !ok { panic("missing request handler for (CleanDownloads.Apply)") }
   if _, ok := router.Handlers["System.StatFS"]; !ok { panic("missing request handler for (System.StatFS)") }

@@ -2845,6 +2845,45 @@
       }
     },
     {
+      "method": "Launch.Inspect",
+      "doc": "Scan a cave's install folder for executables, scripts and game payloads\nacross all platforms. The result lists all detected candidates and\npairs each manifest action with its matching files and folders.",
+      "caller": "client",
+      "params": {
+        "fields": [
+          {
+            "name": "caveId",
+            "doc": "",
+            "type": "string"
+          },
+          {
+            "name": "deepProbe",
+            "doc": "Inspect native executables for dependencies such as imported libraries,\nrequired glibc versions and SDL versions. This adds work per executable.",
+            "type": "boolean",
+            "optional": true
+          }
+        ]
+      },
+      "result": {
+        "fields": [
+          {
+            "name": "installFolder",
+            "doc": "",
+            "type": "string"
+          },
+          {
+            "name": "candidates",
+            "doc": "Includes helper programs. Multiple flavors can share a path.",
+            "type": "Candidate[]"
+          },
+          {
+            "name": "actions",
+            "doc": "Manifest order, including actions with no local matches.",
+            "type": "InspectedAction[]"
+          }
+        ]
+      }
+    },
+    {
       "method": "Launch.GetTargets",
       "doc": "List the launch targets found for a cave, without launching anything.\nThis is the same list @@LaunchParams considers when picking (or asking\nthe client to pick) what to launch.\n\nMay refresh the upload's metadata from the itch.io API (and save it to\nthe local database); works offline with a warning. Unlike @@LaunchParams,\nthis does not wait for the install folder lock, so it returns while a\ngame is running; results obtained during an install operation may be\ntransient.",
       "caller": "client",
@@ -2972,6 +3011,97 @@
       },
       "result": {
         "fields": null
+      }
+    },
+    {
+      "method": "Launch.External",
+      "doc": "Prepare an installed game for the client to run. Butler holds the\ninstallation lock, checks license acceptance and tracks playtime.\nKeep the connection open and answer @@ExternalLaunchParams followed\nby @@ExternalLaunchWaitParams when the game starts.",
+      "caller": "client",
+      "params": {
+        "fields": [
+          {
+            "name": "caveId",
+            "doc": "",
+            "type": "string"
+          },
+          {
+            "name": "profileId",
+            "doc": "Profile to credit for the session. Defaults to a profile with access.",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "name": "target",
+            "doc": "Select an entry from @@LaunchInspectParams. Omit when the client\nsupplies its own executable and only needs the base environment.",
+            "type": "LaunchExternalSelector",
+            "optional": true
+          }
+        ]
+      },
+      "result": {
+        "fields": null
+      }
+    },
+    {
+      "method": "ExternalLaunch",
+      "doc": "Start the game and reply as soon as the process has started. Keep its\nexit status for @@ExternalLaunchWaitParams, even if it exits immediately.\nThe client is responsible for process cleanup if the connection closes.",
+      "caller": "server",
+      "params": {
+        "fields": [
+          {
+            "name": "installFolder",
+            "doc": "",
+            "type": "string"
+          },
+          {
+            "name": "target",
+            "doc": "",
+            "type": "ExternalLaunchTarget",
+            "optional": true
+          },
+          {
+            "name": "workingDirectory",
+            "doc": "",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "name": "args",
+            "doc": "Arguments from the selected action.",
+            "type": "string[]"
+          },
+          {
+            "name": "env",
+            "doc": "Environment for the game. May contain scoped credentials.",
+            "type": "{ [key: string]: string }"
+          }
+        ]
+      },
+      "result": {
+        "fields": [
+          {
+            "name": "started",
+            "doc": "Return false for cancellation or a failed spawn. True starts the play session.",
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    {
+      "method": "ExternalLaunch.Wait",
+      "doc": "Wait for the game to exit and reply with its outcome. Butler records\nplaytime from the start acknowledgement through this reply.",
+      "caller": "server",
+      "params": {
+        "fields": null
+      },
+      "result": {
+        "fields": [
+          {
+            "name": "crashed",
+            "doc": "A deliberate quit counts as a normal exit.",
+            "type": "boolean"
+          }
+        ]
       }
     },
     {
@@ -3161,45 +3291,6 @@
             "name": "continue",
             "doc": "Set to true if the user wants to proceed with the launch in spite of the prerequisites failure",
             "type": "boolean"
-          }
-        ]
-      }
-    },
-    {
-      "method": "Launch.Inspect",
-      "doc": "Scan a cave's install folder for executables, scripts and game payloads\nacross all platforms. The result lists all detected candidates and\npairs each manifest action with its matching files and folders.",
-      "caller": "client",
-      "params": {
-        "fields": [
-          {
-            "name": "caveId",
-            "doc": "",
-            "type": "string"
-          },
-          {
-            "name": "deepProbe",
-            "doc": "Inspect native executables for dependencies such as imported libraries,\nrequired glibc versions and SDL versions. This adds work per executable.",
-            "type": "boolean",
-            "optional": true
-          }
-        ]
-      },
-      "result": {
-        "fields": [
-          {
-            "name": "installFolder",
-            "doc": "",
-            "type": "string"
-          },
-          {
-            "name": "candidates",
-            "doc": "Includes helper programs. Multiple flavors can share a path.",
-            "type": "Candidate[]"
-          },
-          {
-            "name": "actions",
-            "doc": "Manifest order, including actions with no local matches.",
-            "type": "InspectedAction[]"
           }
         ]
       }
@@ -6443,6 +6534,60 @@
       "fields": null
     },
     {
+      "name": "LaunchInspectResult",
+      "doc": "",
+      "fields": [
+        {
+          "name": "installFolder",
+          "doc": "",
+          "type": "string"
+        },
+        {
+          "name": "candidates",
+          "doc": "Includes helper programs. Multiple flavors can share a path.",
+          "type": "Candidate[]"
+        },
+        {
+          "name": "actions",
+          "doc": "Manifest order, including actions with no local matches.",
+          "type": "InspectedAction[]"
+        }
+      ]
+    },
+    {
+      "name": "InspectedAction",
+      "doc": "",
+      "fields": [
+        {
+          "name": "action",
+          "doc": "",
+          "type": "Action"
+        },
+        {
+          "name": "matches",
+          "doc": "",
+          "type": "ActionMatch[]"
+        }
+      ]
+    },
+    {
+      "name": "ActionMatch",
+      "doc": "",
+      "fields": [
+        {
+          "name": "relativePath",
+          "doc": "Slash-separated launch path relative to the installation root.\nFor symlinks this may differ from the scanned candidate path.",
+          "type": "string"
+        },
+        {
+          "name": "candidate",
+          "doc": "Metadata for the matched file or folder when its format is recognized.",
+          "type": "Candidate",
+          "optional": true
+        }
+      ]
+    },
+    {
       "name": "LaunchGetTargetsResult",
       "doc": "",
       "fields": [
@@ -6511,6 +6656,90 @@
       "name": "LaunchResult",
       "doc": "",
       "fields": null
+    },
+    {
+      "name": "LaunchExternalResult",
+      "doc": "",
+      "fields": null
+    },
+    {
+      "name": "LaunchExternalSelector",
+      "doc": "",
+      "fields": [
+        {
+          "name": "relativePath",
+          "doc": "RelativePath of an action match, or Path of a scanned candidate.",
+          "type": "string"
+        },
+        {
+          "name": "flavor",
+          "doc": "Select one format when a file contains multiple candidates.",
+          "type": "Flavor",
+          "optional": true
+        },
+        {
+          "name": "actionName",
+          "doc": "Supply both the original action name and path to use its arguments and scope.",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "actionPath",
+          "doc": "Original manifest path, including any {{EXT}} template.",
+          "type": "string",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "ExternalLaunchTarget",
+      "doc": "",
+      "fields": [
+        {
+          "name": "relativePath",
+          "doc": "",
+          "type": "string"
+        },
+        {
+          "name": "fullTargetPath",
+          "doc": "",
+          "type": "string"
+        },
+        {
+          "name": "candidate",
+          "doc": "",
+          "type": "Candidate",
+          "optional": true
+        },
+        {
+          "name": "action",
+          "doc": "",
+          "type": "Action",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "ExternalLaunchResult",
+      "doc": "",
+      "fields": [
+        {
+          "name": "started",
+          "doc": "Return false for cancellation or a failed spawn. True starts the play session.",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "ExternalLaunchWaitResult",
+      "doc": "",
+      "fields": [
+        {
+          "name": "crashed",
+          "doc": "A deliberate quit counts as a normal exit.",
+          "type": "boolean"
+        }
+      ]
     },
     {
       "name": "AcceptLicenseResult",
@@ -7215,60 +7444,6 @@
           "name": "didCancel",
           "doc": "",
           "type": "boolean"
-        }
-      ]
-    },
-    {
-      "name": "LaunchInspectResult",
-      "doc": "",
-      "fields": [
-        {
-          "name": "installFolder",
-          "doc": "",
-          "type": "string"
-        },
-        {
-          "name": "candidates",
-          "doc": "Includes helper programs. Multiple flavors can share a path.",
-          "type": "Candidate[]"
-        },
-        {
-          "name": "actions",
-          "doc": "Manifest order, including actions with no local matches.",
-          "type": "InspectedAction[]"
-        }
-      ]
-    },
-    {
-      "name": "InspectedAction",
-      "doc": "",
-      "fields": [
-        {
-          "name": "action",
-          "doc": "",
-          "type": "Action"
-        },
-        {
-          "name": "matches",
-          "doc": "",
-          "type": "ActionMatch[]"
-        }
-      ]
-    },
-    {
-      "name": "ActionMatch",
-      "doc": "",
-      "fields": [
-        {
-          "name": "relativePath",
-          "doc": "Slash-separated launch path relative to the installation root.\nFor symlinks this may differ from the scanned candidate path.",
-          "type": "string"
-        },
-        {
-          "name": "candidate",
-          "doc": "Metadata for the matched file or folder when its format is recognized.",
-          "type": "Candidate",
-          "optional": true
         }
       ]
     },
