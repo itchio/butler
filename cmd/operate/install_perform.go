@@ -3,6 +3,7 @@ package operate
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/itchio/butler/manager/runlock"
@@ -199,6 +200,9 @@ func doInstallPerformInner(oc *OperationContext, meta *MetaSubcontext, isub *Ins
 	consumer.Infof("    to (%s)", params.InstallFolder)
 	consumer.Infof("    via (%s)", oc.StageFolder())
 
+	if err := os.MkdirAll(params.InstallFolder, 0o755); err != nil {
+		return errors.WithStack(err)
+	}
 	rlock := runlock.New(consumer, params.InstallFolder)
 	err := rlock.Lock(oc.Ctx(), "install")
 	if err != nil {

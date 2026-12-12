@@ -4,10 +4,12 @@ import (
 	"context"
 	"os"
 
+	"crawshaw.io/sqlite"
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/butlerd/messages"
 	"github.com/itchio/butler/cmd/wipe"
 	"github.com/itchio/butler/database/models"
+	"github.com/itchio/butler/manager/runlock"
 	"github.com/itchio/hush"
 	"github.com/itchio/hush/bfs"
 	"github.com/itchio/hush/installers"
@@ -16,16 +18,49 @@ import (
 
 func UninstallPerform(ctx context.Context, rc *butlerd.RequestContext, params butlerd.UninstallPerformParams) error {
 	consumer := rc.Consumer
-	conn := rc.GetConn()
-	defer rc.PutConn(conn)
+	// Release the connection while waiting. A running game needs a
+	// connection to record its session before it releases the lock.
+	installFolder := rc.WithConnString(func(conn *sqlite.Conn) string {
+		cave := models.CaveByID(conn, params.CaveID)
+		if cave == nil {
+			return ""
+		}
+		return cave.GetInstallFolder(conn)
+	})
+	if installFolder == "" {
+		return butlerd.CodeInstallFolderDisappeared
+	}
 
-	cave := ValidateCave(rc, params.CaveID)
+	rlock := runlock.New(consumer, installFolder)
+	err := rlock.Lock(ctx, "uninstall")
+	missing := false
+	if err == nil {
+		defer rlock.Unlock()
+	} else {
+		// Only skip locking if the installation itself is gone. A broken
+		// .itch directory can also cause a file-not-found error.
+		_, statErr := os.Stat(installFolder)
+		if !os.IsNotExist(err) || !os.IsNotExist(statErr) {
+			return errors.WithStack(err)
+		}
+		missing = true
+	}
 
-	if params.Hard {
+	// A previous operation could have removed or moved this cave.
+	var cave *models.Cave
+	if !rc.WithConnBool(func(conn *sqlite.Conn) bool {
+		cave = models.CaveByID(conn, params.CaveID)
+		return cave != nil && cave.GetInstallFolder(conn) == installFolder
+	}) {
+		return butlerd.CodeInstallFolderDisappeared
+	}
+
+	if missing {
+		consumer.Infof("Install folder already gone, removing cave (%s)", cave.ID)
+	} else if params.Hard {
 		consumer.Opf("Performing hard uninstall for (%s)", cave.ID)
 	} else {
 		consumer.Opf("Performing graceful uninstall for (%s)", cave.ID)
-		installFolder := cave.GetInstallFolder(conn)
 
 		var installerType = hush.InstallerTypeUnknown
 
@@ -82,14 +117,15 @@ func UninstallPerform(ctx context.Context, rc *butlerd.RequestContext, params bu
 		}
 	}
 
-	// read before the cave is gone
-	prefixFolder := cave.GetPrefixFolder(conn)
+	prefixFolder := rc.WithConnString(func(conn *sqlite.Conn) string {
+		prefix := cave.GetPrefixFolder(conn)
+		consumer.Infof("Deleting cave...")
+		cave.Delete(conn)
 
-	consumer.Infof("Deleting cave...")
-	cave.Delete(conn)
-
-	consumer.Infof("Clearing out downloads...")
-	models.DiscardDownloadsByCaveID(conn, cave.ID)
+		consumer.Infof("Clearing out downloads...")
+		models.DiscardDownloadsByCaveID(conn, cave.ID)
+		return prefix
+	})
 
 	func() {
 		defer func() {
@@ -97,10 +133,10 @@ func UninstallPerform(ctx context.Context, rc *butlerd.RequestContext, params bu
 				consumer.Warnf("While wiping install folder: %+v", r)
 			}
 		}()
-		consumer.Infof("Wiping install folder...")
-
-		installFolder := cave.GetInstallFolder(conn)
-		models.Must(wipe.Do(consumer, installFolder))
+		if !missing {
+			consumer.Infof("Wiping install folder...")
+			models.Must(wipe.Do(consumer, installFolder))
+		}
 
 		if _, err := os.Stat(prefixFolder); err == nil {
 			consumer.Infof("Wiping windows files (%s)...", prefixFolder)

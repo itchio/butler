@@ -2,22 +2,22 @@ package runlock_test
 
 import (
 	"context"
-	"io/ioutil"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/itchio/butler/manager/runlock"
 	"github.com/itchio/headway/state"
-	"github.com/itchio/wharf/wtest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_Runlock(t *testing.T) {
 	assert := assert.New(t)
 
-	installFolder, err := ioutil.TempDir("", "runlock-test-installfolder")
-	wtest.Must(t, err)
+	installFolder := t.TempDir()
 
 	ctx := context.Background()
 
@@ -34,7 +34,7 @@ func Test_Runlock(t *testing.T) {
 	}
 
 	rl1 := runlock.New(consumer, installFolder)
-	wtest.Must(t, rl1.Lock(ctx, "rl1"))
+	require.NoError(t, rl1.Lock(ctx, "rl1"))
 	done("r1-lock")
 
 	unlocked := make(chan error, 1)
@@ -46,24 +46,38 @@ func Test_Runlock(t *testing.T) {
 	rl2 := runlock.New(consumer, installFolder)
 	timeoutCtx, cancel := context.WithTimeout(ctx, 600*time.Millisecond)
 	defer cancel()
-	err = rl2.Lock(timeoutCtx, "rl2")
-	if err == nil {
-		panic("expected first rl2 lock to time out")
-	}
+	require.ErrorIs(t, rl2.Lock(timeoutCtx, "rl2"), context.DeadlineExceeded)
 	done("r2-timeout")
 
 	timeoutCtx, cancel = context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer cancel()
-	wtest.Must(t, rl2.Lock(timeoutCtx, "rl2"))
+	require.NoError(t, rl2.Lock(timeoutCtx, "rl2"))
 	done("r2-lock")
 
-	wtest.Must(t, <-unlocked)
+	require.NoError(t, <-unlocked)
 
-	wtest.Must(t, rl2.Unlock())
+	require.NoError(t, rl2.Unlock())
 
 	assert.EqualValues([]string{
 		"r1-lock",
 		"r2-timeout",
 		"r2-lock",
 	}, steps)
+}
+
+func TestRunlockMissingInstall(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "gone")
+	lock := runlock.New(&state.Consumer{}, folder)
+	err := lock.Lock(t.Context(), "launch")
+	require.ErrorIs(t, err, os.ErrNotExist)
+	require.NoDirExists(t, folder)
+}
+
+func TestRunlockCancelled(t *testing.T) {
+	folder := t.TempDir()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	lock := runlock.New(&state.Consumer{}, folder)
+	require.ErrorIs(t, lock.Lock(ctx, "uninstall"), context.Canceled)
+	require.NoDirExists(t, filepath.Join(folder, ".itch"))
 }

@@ -107,6 +107,9 @@ func withLaunch(params withLaunchParams, f func(info withInstallFolderInfo) erro
 
 	rlock := runlock.New(consumer, initial.installFolder)
 	err = rlock.Lock(rc.Ctx, params.reason)
+	if os.IsNotExist(err) {
+		return butlerd.CodeInstallFolderDisappeared
+	}
 	if err != nil {
 		return errors.WithStack(err)
 	}
