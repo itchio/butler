@@ -122,7 +122,8 @@ func (c *Cave) GetInstallFolder(conn *sqlite.Conn) string {
 // them can be named after: game slugs have no dots.
 const PrefixesFolderName = ".prefixes"
 
-// GetPrefixFolder returns the path to this installation's Windows prefix.
+// GetPrefixFolder returns the path of the Windows prefix that umu uses for
+// this cave. The folder is created the first time the game is launched with umu.
 func (c *Cave) GetPrefixFolder(conn *sqlite.Conn) string {
 	return filepath.Join(filepath.Dir(filepath.Clean(c.GetInstallFolder(conn))), PrefixesFolderName, c.ID)
 }

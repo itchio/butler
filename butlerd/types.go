@@ -4236,7 +4236,8 @@ const (
 	// LaunchParams.allowedStrategies
 	CodeLaunchStrategyNotAllowed Code = 5002
 
-	// The selected target does not support the requested or saved compatibility layer.
+	// The requested or saved compatibility layer is not available for the
+	// selected target.
 	CodeLaunchCompatibilityLayerNotAvailable Code = 5003
 
 	// The selected compatibility layer cannot run with the sandbox enabled.

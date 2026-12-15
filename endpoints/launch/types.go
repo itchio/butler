@@ -62,7 +62,8 @@ type LauncherParams struct {
 	InstallFolder string
 	// Nil when the target runs directly.
 	CompatibilityLayer *manager.CompatibilityLayer
-	// Path to this installation's Windows prefix.
+	// The folder to use as the Windows prefix when launching with umu.
+	// Wine does not use it.
 	PrefixFolder string
 
 	SessionStarted func()

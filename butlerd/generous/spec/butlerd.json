@@ -9428,7 +9428,7 @@
         },
         {
           "name": "LaunchCompatibilityLayerNotAvailable",
-          "doc": "The selected target does not support the requested or saved compatibility layer.",
+          "doc": "The requested or saved compatibility layer is not available for the\nselected target.",
           "value": 5003
         },
         {

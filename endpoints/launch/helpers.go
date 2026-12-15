@@ -195,7 +195,8 @@ func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTarget
 
 	browse := func(name, icon string) *butlerd.LaunchTarget {
 		return &butlerd.LaunchTarget{
-			Host: butlerd.LaunchHost{Runtime: info.runtime},
+			Host:                butlerd.LaunchHost{Runtime: info.runtime},
+			CompatibilityLayers: []butlerd.CompatibilityLayer{},
 			Action: &manifest.Action{
 				Name: name,
 				Icon: icon,
@@ -256,7 +257,7 @@ type placement struct {
 
 func (p placement) applyTo(target *butlerd.LaunchTarget) {
 	target.Host = butlerd.LaunchHost{Runtime: p.runtime}
-	target.CompatibilityLayers = nil
+	target.CompatibilityLayers = []butlerd.CompatibilityLayer{}
 	for _, layer := range p.layers {
 		target.CompatibilityLayers = append(target.CompatibilityLayers, butlerd.CompatibilityLayer{Name: layer.Name})
 	}

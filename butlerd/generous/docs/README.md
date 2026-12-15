@@ -8794,7 +8794,7 @@ on a successful launch. Stop displaying setup when
 </p>
 
 <p>
-<span class="header">Payload</span>
+<span class="header">Payload</span> 
 </p>
 
 
@@ -15367,7 +15367,8 @@ LaunchParams.allowedStrategies</p>
 </tr>
 <tr>
 <td><code>5003</code></td>
-<td><p>The selected target does not support the requested or saved compatibility layer.</p>
+<td><p>The requested or saved compatibility layer is not available for the
+selected target.</p>
 </td>
 </tr>
 <tr>
