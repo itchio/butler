@@ -95,6 +95,21 @@ func FindRunners(consumer *state.Consumer) []Runner {
 
 	var runners []Runner
 
+	if winePath, err := exec.LookPath("wine"); err == nil {
+		consumer.Debugf("Found wine at: (%s)", winePath)
+		runners = append(runners, Runner{
+			Name:     "wine",
+			Platform: ox.PlatformWindows,
+			Is64:     machine.Is64,
+			Wrapper: Wrapper{
+				WrapperBinary:      winePath,
+				NeedRelativeTarget: true,
+			},
+		})
+	} else {
+		consumer.Debugf("While looking for wine: %+v", err)
+	}
+
 	// umu runs games with proton in the steam runtime, linux only
 	if machine.Platform == ox.PlatformLinux {
 		if umuPath, err := exec.LookPath("umu-run"); err == nil {
@@ -116,21 +131,6 @@ func FindRunners(consumer *state.Consumer) []Runner {
 		} else {
 			consumer.Debugf("While looking for umu: %+v", err)
 		}
-	}
-
-	if winePath, err := exec.LookPath("wine"); err == nil {
-		consumer.Debugf("Found wine at: (%s)", winePath)
-		runners = append(runners, Runner{
-			Name:     "wine",
-			Platform: ox.PlatformWindows,
-			Is64:     machine.Is64,
-			Wrapper: Wrapper{
-				WrapperBinary:      winePath,
-				NeedRelativeTarget: true,
-			},
-		})
-	} else {
-		consumer.Debugf("While looking for wine: %+v", err)
 	}
 
 	return runners
