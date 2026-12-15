@@ -488,9 +488,17 @@ Keep handling requests on the connection while `Launch` is pending.
   * `HTMLLaunch` asks you to serve the game locally and open it in a browser.
     Reply when the game closes.
 
-For native games, Butler sends `LaunchRunning` when the process starts and
-`LaunchExited` when the runner finishes. For HTML games these notifications
-surround the `HTMLLaunch` request. Butler tracks playtime for both.
+For native games, Butler sends `LaunchRunning` when the process starts.
+With umu, Butler waits for the runner to hand over to the game before
+sending `LaunchRunning` and starting playtime. The PID still identifies
+the process Butler started. During setup, `LaunchRunnerSetup` carries
+best-effort diagnostic lines. Display them as plain text until
+`LaunchRunning` arrives or `Launch` returns. Cancelling the launch also
+stops setup.
+
+Butler sends `LaunchExited` when the native runner finishes, even if setup
+failed before `LaunchRunning`. For HTML games, `LaunchRunning` and
+`LaunchExited` surround the `HTMLLaunch` request and define the play interval.
 
 ### Run the game in your client
 
@@ -680,7 +688,7 @@ on user clicks install:
 
 on user clicks play:
   Launch(caveId, prereqsDir)
-  (subscribe to PrereqsStarted / PrereqsTaskState / LaunchRunning / LaunchExited;
+  (subscribe to PrereqsStarted / PrereqsTaskState / LaunchRunnerSetup / LaunchRunning / LaunchExited;
    answer PickManifestAction / AcceptLicense / ShellLaunch / URLLaunch / HTMLLaunch as needed)
 
 on user clicks update:

@@ -3996,6 +3996,35 @@ func (r *ExternalLaunchWaitType) Call(rc *butlerd.RequestContext, params butlerd
 
 var ExternalLaunchWait *ExternalLaunchWaitType
 
+// LaunchRunnerSetup (Notification)
+
+type LaunchRunnerSetupType struct {}
+
+var _ NotificationMessage = (*LaunchRunnerSetupType)(nil)
+
+func (r *LaunchRunnerSetupType) Method() string {
+  return "LaunchRunnerSetup"
+}
+
+func (r *LaunchRunnerSetupType) Notify(rc *butlerd.RequestContext, params butlerd.LaunchRunnerSetupNotification) (error) {
+  return rc.Notify("LaunchRunnerSetup", params)
+}
+
+func (r *LaunchRunnerSetupType) Register(router router, f func(butlerd.LaunchRunnerSetupNotification)) {
+  router.RegisterNotification("LaunchRunnerSetup", func (notif jsonrpc2.Notification) {
+    var params butlerd.LaunchRunnerSetupNotification
+    if notif.Params != nil {
+      err := json.Unmarshal(*notif.Params, &params)
+      if err != nil {
+        return
+      }
+    }
+    f(params)
+  })
+}
+
+var LaunchRunnerSetup *LaunchRunnerSetupType
+
 // LaunchRunning (Notification)
 
 type LaunchRunningType struct {}

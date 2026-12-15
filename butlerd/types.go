@@ -3773,8 +3773,22 @@ type ExternalLaunchWaitResult struct {
 	Crashed *bool `json:"crashed"`
 }
 
-// Butler sends this when the native process starts or immediately before
-// asking the client to open an HTML game through @@HTMLLaunchParams.
+// Best-effort startup output from a runner during @@LaunchParams.
+// Display lines as plain text. They may be truncated or dropped, even
+// on a successful launch. Stop displaying setup when
+// @@LaunchRunningNotification arrives or the launch returns.
+//
+// @category Launch
+type LaunchRunnerSetupNotification struct {
+	// Runner name as listed on the launch target.
+	Runner string `json:"runner"`
+	// One line of diagnostic output.
+	Message string `json:"message"`
+}
+
+// Butler starts tracking playtime when the native process starts, or
+// when the runner hands over to the game if it has a setup phase.
+// For HTML games Butler sends this immediately before @@HTMLLaunchParams.
 //
 // @category Launch
 type LaunchRunningNotification struct {

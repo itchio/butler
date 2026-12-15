@@ -240,6 +240,12 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		}
 	}
 
+	var startTime time.Time
+	markRunning := func() {
+		startTime = time.Now()
+		params.SessionStarted()
+	}
+
 	runParams := runner.RunnerParams{
 		Consumer: consumer,
 		Ctx:      params.Ctx,
@@ -267,6 +273,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		FujiParams:       l.FujiParams(params),
 
 		OnStart: func(pid int) {
+			markRunning()
 			messages.LaunchRunning.Notify(params.RequestContext, butlerd.LaunchRunningNotification{
 				Pid: int64(pid),
 			})
@@ -282,6 +289,13 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 
 	wrapper := launchWrapper(runtime.GOOS, params.Sandbox, runnerName, fullTargetPath != runtimePath, fullTargetPath, params.InstallFolder)
 
+	var setup *umuSetup
+	if runnerName == "umu" {
+		setup = newUmuSetup(params.RequestContext, markRunning)
+		runParams.OnStart = setup.onStart
+		stderr.onLine = setup.onLine
+	}
+
 	run, err := runner.GetRunner(runParams)
 	if err != nil {
 		return errors.WithStack(err)
@@ -293,18 +307,20 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 	}
 
 	err = func() error {
-		startTime := time.Now().UTC()
-		params.SessionStarted()
-
+		if setup != nil {
+			go setup.notify()
+		}
 		exitCode, signal, err := interpretRunError(run.Run())
+		exitedAt := time.Now()
+		if setup != nil {
+			setup.wait()
+		}
 		stdout.Close()
 		stderr.Close()
 		messages.LaunchExited.Notify(params.RequestContext, butlerd.LaunchExitedNotification{})
 		if err != nil {
 			return errors.WithStack(startError(err, runtime.GOOS, params.FullTargetPath, params.Sandbox))
 		}
-
-		runDuration := time.Since(startTime)
 
 		if exitCode != 0 {
 			var signedExitCode = int64(exitCode)
@@ -327,7 +343,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			}
 			consumer.Warnf("%s", msg)
 
-			if runDuration.Seconds() > 10 {
+			if runDuration := exitedAt.Sub(startTime); !startTime.IsZero() && runDuration > 10*time.Second {
 				consumer.Warnf("That's after running for %s, ignoring non-zero exit code", runDuration)
 			} else {
 				return errors.WithStack(exitError(msg, signedExitCode, signal, runtime.GOOS, wrapper))

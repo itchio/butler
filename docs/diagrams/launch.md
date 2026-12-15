@@ -47,7 +47,7 @@ sequenceDiagram
 
         %% Prerequisites (native only)
         rect rgb(240, 248, 255)
-            Note over Butlerd: Handle prerequisites
+            Note over Butlerd: Handle prerequisites unless provided by the runner
             opt Has prerequisites to install
                 Butlerd-)Client: PrereqsStarted(tasks{})
                 loop For each prereq task
@@ -73,13 +73,16 @@ sequenceDiagram
             end
         end
 
-        %% Session tracking
+        Note over Butlerd: Start native process or wrapper
+        opt umu
+            loop Until hand-over
+                Butlerd-)Client: LaunchRunnerSetup(runner, message)
+            end
+        end
+
+        Butlerd-)Client: LaunchRunning(pid)
         Butlerd->>API: CreateUserGameSession()
         API-->>Butlerd: session created
-
-        %% Game execution
-        Butlerd-)Client: LaunchRunning
-        Note over Butlerd: Execute game process<br/>(love, jar, or native binary)
 
         loop Every 60 seconds while running
             Butlerd->>API: UpdateUserGameSession(secondsRun)
@@ -131,8 +134,9 @@ sequenceDiagram
 | `PrereqsStarted` | `tasks{}` | Prerequisites installation begins |
 | `PrereqsTaskState` | `name, status, progress, eta, bps` | Progress update per prereq task |
 | `PrereqsEnded` | *(none)* | All prerequisites installed |
-| `LaunchRunning` | *(none)* | Game process is about to execute |
-| `LaunchExited` | *(none)* | Game process has terminated |
+| `LaunchRunnerSetup` | `runner, message` | Diagnostic line during runner setup |
+| `LaunchRunning` | `pid` (native only) | Playtime starts after any runner setup |
+| `LaunchExited` | *(none)* | Native runner or HTML launch has finished |
 
 ## Launch Strategies
 

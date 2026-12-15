@@ -4254,8 +4254,26 @@
       }
     },
     {
+      "method": "LaunchRunnerSetup",
+      "doc": "Best-effort startup output from a runner during @@LaunchParams.\nDisplay lines as plain text. They may be truncated or dropped, even\non a successful launch. Stop displaying setup when\n@@LaunchRunningNotification arrives or the launch returns.",
+      "params": {
+        "fields": [
+          {
+            "name": "runner",
+            "doc": "Runner name as listed on the launch target.",
+            "type": "string"
+          },
+          {
+            "name": "message",
+            "doc": "One line of diagnostic output.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
       "method": "LaunchRunning",
-      "doc": "Butler sends this when the native process starts or immediately before\nasking the client to open an HTML game through @@HTMLLaunchParams.",
+      "doc": "Butler starts tracking playtime when the native process starts, or\nwhen the runner hands over to the game if it has a setup phase.\nFor HTML games Butler sends this immediately before @@HTMLLaunchParams.",
       "params": {
         "fields": [
           {

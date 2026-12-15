@@ -8768,12 +8768,69 @@ playtime from the start acknowledgement through this reply.</p>
 
 </div>
 
+### LaunchRunnerSetup (notification)
+
+
+<p>
+<p>Best-effort startup output from a runner during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.
+Display lines as plain text. They may be truncated or dropped, even
+on a successful launch. Stop displaying setup when
+<code class="typename"><span class="type" data-tip-selector="#LaunchRunningNotification__TypeHint">LaunchRunning</span></code> arrives or the launch returns.</p>
+
+</p>
+
+<p>
+<span class="header">Payload</span>
+</p>
+
+
+<table class="field-table">
+<tr>
+<td><code>runner</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p>Runner name as listed on the launch target.</p>
+</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p>One line of diagnostic output.</p>
+</td>
+</tr>
+</table>
+
+
+<div id="LaunchRunnerSetupNotification__TypeHint" class="tip-content">
+<p>LaunchRunnerSetup (notification) <a href="#/?id=launchrunnersetup-notification">(Go to definition)</a></p>
+
+<p>
+<p>Best-effort startup output from a runner during <code class="typename"><span class="type">Launch</span></code>.
+Display lines as plain text. They may be truncated or dropped, even
+on a successful launch. Stop displaying setup when
+<code class="typename"><span class="type">LaunchRunning</span></code> arrives or the launch returns.</p>
+
+</p>
+
+<table class="field-table">
+<tr>
+<td><code>runner</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+</tr>
+</table>
+
+</div>
+
 ### LaunchRunning (notification)
 
 
 <p>
-<p>Butler sends this when the native process starts or immediately before
-asking the client to open an HTML game through <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>.</p>
+<p>Butler starts tracking playtime when the native process starts, or
+when the runner hands over to the game if it has a setup phase.
+For HTML games Butler sends this immediately before <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>.</p>
 
 </p>
 
@@ -8797,8 +8854,9 @@ sandbox or <code>open</code> for a macOS bundle. Only set for native launches.</
 <p>LaunchRunning (notification) <a href="#/?id=launchrunning-notification">(Go to definition)</a></p>
 
 <p>
-<p>Butler sends this when the native process starts or immediately before
-asking the client to open an HTML game through <code class="typename"><span class="type">HTMLLaunch</span></code>.</p>
+<p>Butler starts tracking playtime when the native process starts, or
+when the runner hands over to the game if it has a setup phase.
+For HTML games Butler sends this immediately before <code class="typename"><span class="type">HTMLLaunch</span></code>.</p>
 
 </p>
 

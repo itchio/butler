@@ -100,6 +100,11 @@ func (h *headlessClient) HandleNotification(conn jsonrpc2.Conn, notif jsonrpc2.N
 				comm.Logf("%s", params.Message)
 			}
 		}
+	case "LaunchRunnerSetup":
+		var params butlerd.LaunchRunnerSetupNotification
+		if decode(&params) {
+			comm.Log(params.Message)
+		}
 	case "LaunchRunning":
 		comm.Statf("Game is running")
 	case "LaunchExited":
