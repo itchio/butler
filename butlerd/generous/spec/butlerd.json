@@ -1610,6 +1610,12 @@
             "doc": "Cave info, null if there is no cave with the given ID",
             "type": "Cave",
             "optional": true
+          },
+          {
+            "name": "windowsPrefixPath",
+            "doc": "Absolute path to this cave's Windows prefix, if present.\nUninstalling the cave removes this directory and any saves in it.",
+            "type": "string",
+            "optional": true
           }
         ]
       }
@@ -5829,6 +5835,12 @@
           "name": "cave",
           "doc": "Cave info, null if there is no cave with the given ID",
           "type": "Cave",
+          "optional": true
+        },
+        {
+          "name": "windowsPrefixPath",
+          "doc": "Absolute path to this cave's Windows prefix, if present.\nUninstalling the cave removes this directory and any saves in it.",
+          "type": "string",
           "optional": true
         }
       ]

@@ -4288,6 +4288,13 @@ interaction summary.</p>
 <td><p><span class="tag">Optional</span> Cave info, null if there is no cave with the given ID</p>
 </td>
 </tr>
+<tr>
+<td><code>windowsPrefixPath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
+<td><p><span class="tag">Optional</span> Absolute path to this cave&rsquo;s Windows prefix, if present.
+Uninstalling the cave removes this directory and any saves in it.</p>
+</td>
+</tr>
 </table>
 
 
@@ -4321,6 +4328,10 @@ interaction summary.</p>
 <tr>
 <td><code>cave</code></td>
 <td><code class="typename"><span class="type">Cave</span></code></td>
+</tr>
+<tr>
+<td><code>windowsPrefixPath</code></td>
+<td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 </table>
 

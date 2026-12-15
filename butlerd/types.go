@@ -2029,6 +2029,10 @@ type FetchCaveResult struct {
 	// Cave info, null if there is no cave with the given ID
 	// @optional
 	Cave *Cave `json:"cave,omitempty"`
+	// Absolute path to this cave's Windows prefix, if present.
+	// Uninstalling the cave removes this directory and any saves in it.
+	// @optional
+	WindowsPrefixPath string `json:"windowsPrefixPath,omitempty"`
 }
 
 // Play time and last run info for a game, as seen by one itch.io account.

@@ -1,6 +1,8 @@
 package fetch
 
 import (
+	"os"
+
 	"crawshaw.io/sqlite"
 	"github.com/itchio/butler/butlerd"
 	"github.com/itchio/butler/database/models"
@@ -8,6 +10,7 @@ import (
 
 func FetchCave(rc *butlerd.RequestContext, params butlerd.FetchCaveParams) (*butlerd.FetchCaveResult, error) {
 	var res *butlerd.FetchCaveResult
+	var prefixFolder string
 	var err error
 	rc.WithConn(func(conn *sqlite.Conn) {
 		if params.ProfileID != 0 {
@@ -18,6 +21,9 @@ func FetchCave(rc *butlerd.RequestContext, params butlerd.FetchCaveParams) (*but
 		cave := models.CaveByID(conn, params.CaveID)
 		cave.Preload(conn)
 		formatted := FormatCave(conn, cave)
+		if cave != nil {
+			prefixFolder = cave.GetPrefixFolder(conn)
+		}
 		if formatted != nil && params.ProfileID != 0 {
 			row := models.UserGameInteractionByUserAndGame(conn, params.ProfileID, cave.GameID)
 			formatted.Interaction = formatInteraction(row)
@@ -28,6 +34,11 @@ func FetchCave(rc *butlerd.RequestContext, params butlerd.FetchCaveParams) (*but
 	})
 	if err != nil {
 		return nil, err
+	}
+	if prefixFolder != "" {
+		if info, err := os.Stat(prefixFolder); err == nil && info.IsDir() {
+			res.WindowsPrefixPath = prefixFolder
+		}
 	}
 	return res, nil
 }
