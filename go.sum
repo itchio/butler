@@ -110,8 +110,8 @@ github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151 h1:d8HqXXMFHm3E3iEPr
 github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151/go.mod h1:COxkdGM3zsZf9Uv7rC3+mu6ftr9V0xJWaPLv3KHis1Y=
 github.com/itchio/boar v0.0.0-20261209025234-b0edb04e03cd h1:aN+Z+8vBSM0jpBeOyve0rPUnqxghJ9U5396cYs9Co6M=
 github.com/itchio/boar v0.0.0-20261209025234-b0edb04e03cd/go.mod h1:sasZ/Jy37N6nBlGeEh6sYGKZdu/L/I7/Ym2VusXsLhY=
-github.com/itchio/dash v0.0.0-20261129183547-d36066f61390 h1:6S5gVwP79ax1Arved314HB3fKVg/fmyii3kEBhGyTqY=
-github.com/itchio/dash v0.0.0-20261129183547-d36066f61390/go.mod h1:Yq+V3e2deXfgmdvIooUduYjYd27QFNXU6WxgsrOOkz4=
+github.com/itchio/dash v0.0.0-20261215013454-4f32bc0ee278 h1:Q9jyTcKjRO36P6zh484pzfTyDkfOF2h7nD6ZNVz6QTU=
+github.com/itchio/dash v0.0.0-20261215013454-4f32bc0ee278/go.mod h1:Yq+V3e2deXfgmdvIooUduYjYd27QFNXU6WxgsrOOkz4=
 github.com/itchio/dmcunrar-go v0.0.0-20261209011411-469485b2935d h1:4/2BWHIyN59Ty8TnnJrGVDbNOU7DIpzMNXpY9Ab4F7U=
 github.com/itchio/dmcunrar-go v0.0.0-20261209011411-469485b2935d/go.mod h1:JPXUR7Whpf+BnJwFlSjOSdll/5CpERypOxGW0wCF408=
 github.com/itchio/dskompress v0.0.0-20190702113811-5e6f499be697 h1:u3Q2WkrIPYlGEw4fjcImSOrkivWd6SVb0BF0Ehoih9c=

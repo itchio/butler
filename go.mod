@@ -20,7 +20,7 @@ require (
 	github.com/helloeave/json v1.13.0
 	github.com/itchio/arkive v0.0.0-20260428180635-32e8e9c72151
 	github.com/itchio/boar v0.0.0-20261209025234-b0edb04e03cd
-	github.com/itchio/dash v0.0.0-20261129183547-d36066f61390
+	github.com/itchio/dash v0.0.0-20261215013454-4f32bc0ee278
 	github.com/itchio/dmcunrar-go v0.0.0-20261209011411-469485b2935d
 	github.com/itchio/fresh-steamer v0.0.0-20260910204833-384b262158c8
 	github.com/itchio/go-itchio v0.0.0-20261209203923-e8e075062c41
