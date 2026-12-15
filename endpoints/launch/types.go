@@ -60,10 +60,9 @@ type LauncherParams struct {
 	ForcePrereqs  bool
 	Access        *operate.GameAccess
 	InstallFolder string
-	// the runner the target goes through, nil when this machine runs it
-	Runner *manager.Runner
-	// where the runner keeps this game's windows files, if it keeps them
-	// per game
+	// Nil when the target runs directly.
+	CompatibilityLayer *manager.CompatibilityLayer
+	// Path to this installation's Windows prefix.
 	PrefixFolder string
 
 	SessionStarted func()

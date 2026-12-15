@@ -47,7 +47,7 @@ sequenceDiagram
 
         %% Prerequisites (native only)
         rect rgb(240, 248, 255)
-            Note over Butlerd: Handle prerequisites unless provided by the runner
+            Note over Butlerd: Handle prerequisites unless provided by the compatibility layer
             opt Has prerequisites to install
                 Butlerd-)Client: PrereqsStarted(tasks{})
                 loop For each prereq task
@@ -76,7 +76,7 @@ sequenceDiagram
         Note over Butlerd: Start native process or wrapper
         opt umu
             loop Until hand-over
-                Butlerd-)Client: LaunchRunnerSetup(runner, message)
+                Butlerd-)Client: LaunchCompatibilityLayerSetup(name, message)
             end
         end
 
@@ -134,9 +134,9 @@ sequenceDiagram
 | `PrereqsStarted` | `tasks{}` | Prerequisites installation begins |
 | `PrereqsTaskState` | `name, status, progress, eta, bps` | Progress update per prereq task |
 | `PrereqsEnded` | *(none)* | All prerequisites installed |
-| `LaunchRunnerSetup` | `runner, message` | Diagnostic line during runner setup |
-| `LaunchRunning` | `pid` (native only) | Playtime starts after any runner setup |
-| `LaunchExited` | *(none)* | Native runner or HTML launch has finished |
+| `LaunchCompatibilityLayerSetup` | `name, message` | Diagnostic line during compatibility layer setup |
+| `LaunchRunning` | `pid` (native only) | Playtime starts after any compatibility layer setup |
+| `LaunchExited` | *(none)* | Native process or HTML launch has finished |
 
 ## Launch Strategies
 

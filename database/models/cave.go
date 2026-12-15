@@ -122,8 +122,7 @@ func (c *Cave) GetInstallFolder(conn *sqlite.Conn) string {
 // them can be named after: game slugs have no dots.
 const PrefixesFolderName = ".prefixes"
 
-// GetPrefixFolder is where a runner that keeps windows files per game (a
-// wine prefix) puts this cave's.
+// GetPrefixFolder returns the path to this installation's Windows prefix.
 func (c *Cave) GetPrefixFolder(conn *sqlite.Conn) string {
 	return filepath.Join(filepath.Dir(filepath.Clean(c.GetInstallFolder(conn))), PrefixesFolderName, c.ID)
 }

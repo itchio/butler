@@ -75,7 +75,7 @@ func FetchGameUploads(rc *butlerd.RequestContext, params butlerd.FetchGameUpload
 
 	if params.OnlyCompatible {
 		game := LazyFetchGame(rc, params.GameID)
-		narrowRes := manager.NarrowDownUploads(rc.Consumer, game, uploads, ox.CurrentRuntime(), manager.FindRunners(rc.Consumer))
+		narrowRes := manager.NarrowDownUploads(rc.Consumer, game, uploads, ox.CurrentRuntime(), manager.FindCompatibilityLayers(rc.Consumer))
 		uploads = narrowRes.Uploads
 	}
 

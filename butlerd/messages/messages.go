@@ -3996,23 +3996,23 @@ func (r *ExternalLaunchWaitType) Call(rc *butlerd.RequestContext, params butlerd
 
 var ExternalLaunchWait *ExternalLaunchWaitType
 
-// LaunchRunnerSetup (Notification)
+// LaunchCompatibilityLayerSetup (Notification)
 
-type LaunchRunnerSetupType struct {}
+type LaunchCompatibilityLayerSetupType struct {}
 
-var _ NotificationMessage = (*LaunchRunnerSetupType)(nil)
+var _ NotificationMessage = (*LaunchCompatibilityLayerSetupType)(nil)
 
-func (r *LaunchRunnerSetupType) Method() string {
-  return "LaunchRunnerSetup"
+func (r *LaunchCompatibilityLayerSetupType) Method() string {
+  return "LaunchCompatibilityLayerSetup"
 }
 
-func (r *LaunchRunnerSetupType) Notify(rc *butlerd.RequestContext, params butlerd.LaunchRunnerSetupNotification) (error) {
-  return rc.Notify("LaunchRunnerSetup", params)
+func (r *LaunchCompatibilityLayerSetupType) Notify(rc *butlerd.RequestContext, params butlerd.LaunchCompatibilityLayerSetupNotification) (error) {
+  return rc.Notify("LaunchCompatibilityLayerSetup", params)
 }
 
-func (r *LaunchRunnerSetupType) Register(router router, f func(butlerd.LaunchRunnerSetupNotification)) {
-  router.RegisterNotification("LaunchRunnerSetup", func (notif jsonrpc2.Notification) {
-    var params butlerd.LaunchRunnerSetupNotification
+func (r *LaunchCompatibilityLayerSetupType) Register(router router, f func(butlerd.LaunchCompatibilityLayerSetupNotification)) {
+  router.RegisterNotification("LaunchCompatibilityLayerSetup", func (notif jsonrpc2.Notification) {
+    var params butlerd.LaunchCompatibilityLayerSetupNotification
     if notif.Params != nil {
       err := json.Unmarshal(*notif.Params, &params)
       if err != nil {
@@ -4023,7 +4023,7 @@ func (r *LaunchRunnerSetupType) Register(router router, f func(butlerd.LaunchRun
   })
 }
 
-var LaunchRunnerSetup *LaunchRunnerSetupType
+var LaunchCompatibilityLayerSetup *LaunchCompatibilityLayerSetupType
 
 // LaunchRunning (Notification)
 

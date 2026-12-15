@@ -1897,13 +1897,12 @@ type CaveSettings struct {
 	// @optional
 	LaunchTarget string `json:"launchTarget,omitempty"`
 
-	// Name of the runner to launch this game through, one of those its
-	// launch target lists (see @@LaunchRunner). If a target that needs a
-	// runner doesn't list it (e.g. the runner was uninstalled), the
-	// launch fails with CodeLaunchRunnerNotAvailable. It has no effect on
-	// a target that lists no runners.
+	// Preferred compatibility layer for this installation. Targets that
+	// run directly ignore this setting. Other targets must list the
+	// selected layer or the launch fails with
+	// CodeLaunchCompatibilityLayerNotAvailable.
 	// @optional
-	Runner string `json:"runner,omitempty"`
+	CompatibilityLayer string `json:"compatibilityLayer,omitempty"`
 }
 
 type InstallLocationSummary struct {
@@ -3461,7 +3460,8 @@ type ActionMatch struct {
 }
 
 // List the targets available to @@LaunchParams on this machine. Each
-// target includes an action, a launch strategy and any compatible runners.
+// target includes an action, a launch strategy and the available
+// compatibility layers.
 // Use this list to build a target picker or configure a preferred target.
 //
 // Butler refreshes upload metadata from itch.io and uses cached metadata
@@ -3549,14 +3549,14 @@ type LaunchParams struct {
 	// @optional
 	Target string `json:"target,omitempty"`
 
-	// Name of the runner to launch through, one of those the launch
-	// target lists (see @@LaunchRunner). Takes precedence over the runner
-	// cave setting. If the target doesn't list it, the launch fails with
-	// CodeLaunchRunnerNotAvailable. A sandboxed launch through a runner
-	// the sandbox can't be used with fails with CodeLaunchRunnerNoSandbox,
-	// whichever way the runner was chosen.
+	// Name of a compatibility layer listed by the selected target.
+	// Overrides the cave's compatibilityLayer setting for this launch.
+	// If neither is set, Butler uses the first layer the target lists.
+	// An unavailable layer fails with CodeLaunchCompatibilityLayerNotAvailable.
+	// A layer incompatible with the requested sandbox fails with
+	// CodeLaunchCompatibilityLayerNoSandbox.
 	// @optional
-	Runner string `json:"runner,omitempty"`
+	CompatibilityLayer string `json:"compatibilityLayer,omitempty"`
 
 	// Profile whose account receives gameplay-session updates. When zero,
 	// Butler resolves any suitable profile (legacy behavior).
@@ -3777,21 +3777,22 @@ type ExternalLaunchWaitResult struct {
 	Crashed *bool `json:"crashed"`
 }
 
-// Best-effort startup output from a runner during @@LaunchParams.
+// Best-effort diagnostic output during compatibility layer setup
+// in @@LaunchParams.
 // Display lines as plain text. They may be truncated or dropped, even
 // on a successful launch. Stop displaying setup when
 // @@LaunchRunningNotification arrives or the launch returns.
 //
 // @category Launch
-type LaunchRunnerSetupNotification struct {
-	// Runner name as listed on the launch target.
-	Runner string `json:"runner"`
+type LaunchCompatibilityLayerSetupNotification struct {
+	// Compatibility layer name as listed on the launch target.
+	Name string `json:"name"`
 	// One line of diagnostic output.
 	Message string `json:"message"`
 }
 
 // Butler starts tracking playtime when the native process starts, or
-// when the runner hands over to the game if it has a setup phase.
+// when the compatibility layer hands over to the game if it has a setup phase.
 // For HTML games Butler sends this immediately before @@HTMLLaunchParams.
 //
 // @category Launch
@@ -3803,7 +3804,7 @@ type LaunchRunningNotification struct {
 	Pid int64 `json:"pid,omitempty"`
 }
 
-// Butler sends this when the native runner or the @@HTMLLaunchParams
+// Butler sends this when the native process or the @@HTMLLaunchParams
 // request finishes, including when it returns an error.
 //
 // @category Launch
@@ -4235,13 +4236,11 @@ const (
 	// LaunchParams.allowedStrategies
 	CodeLaunchStrategyNotAllowed Code = 5002
 
-	// The runner requested via LaunchParams.runner or the cave's runner
-	// setting is not one the selected launch target can be run through
-	CodeLaunchRunnerNotAvailable Code = 5003
+	// The selected target does not support the requested or saved compatibility layer.
+	CodeLaunchCompatibilityLayerNotAvailable Code = 5003
 
-	// The launch is sandboxed, and the sandbox can't be used with the
-	// runner the launch goes through
-	CodeLaunchRunnerNoSandbox Code = 5004
+	// The selected compatibility layer cannot run with the sandbox enabled.
+	CodeLaunchCompatibilityLayerNoSandbox Code = 5004
 
 	// The operating system refused to start the executable: Smart App
 	// Control, an antivirus, or missing permissions

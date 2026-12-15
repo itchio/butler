@@ -19,9 +19,9 @@ import (
 	"github.com/itchio/ox"
 )
 
-func linuxWithWine() (ox.Runtime, []manager.Runner) {
+func linuxWithWine() (ox.Runtime, []manager.CompatibilityLayer) {
 	native := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
-	return native, []manager.Runner{
+	return native, []manager.CompatibilityLayer{
 		{
 			Name:     "wine",
 			Platform: ox.PlatformWindows,
@@ -82,18 +82,18 @@ func TestResolveTargets_OneTargetPerAction(t *testing.T) {
 		},
 	}
 
-	describe := func(runners []manager.Runner) []string {
-		targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, runners)
+	describe := func(layers []manager.CompatibilityLayer) []string {
+		targets, err := resolveTargets(rc, appManifest, &dash.Verdict{}, info, layers)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var res []string
 		for _, target := range targets {
-			runner := "native"
-			if len(target.Runners) > 0 {
-				runner = target.Runners[0].Name
+			layer := "native"
+			if len(target.CompatibilityLayers) > 0 {
+				layer = target.CompatibilityLayers[0].Name
 			}
-			res = append(res, target.Action.Name+" "+string(target.Strategy.Strategy)+" "+runner)
+			res = append(res, target.Action.Name+" "+string(target.Strategy.Strategy)+" "+layer)
 		}
 		return res
 	}
@@ -126,7 +126,7 @@ func TestResolveTargets_ScanAddsWrappedExecutables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(targets) != 2 || len(targets[0].Runners) != 0 || len(targets[1].Runners) != 1 {
+	if len(targets) != 2 || len(targets[0].CompatibilityLayers) != 0 || len(targets[1].CompatibilityLayers) != 1 {
 		t.Fatalf("expected the native build, then the windows build under wine, got %+v", targets)
 	}
 
@@ -367,8 +367,8 @@ func TestResolveTargets_ActionForAnotherPlatform(t *testing.T) {
 		},
 	}
 
-	for _, runners := range [][]manager.Runner{wine, nil} {
-		targets, err := resolveTargets(rc, appManifest, verdict, info, runners)
+	for _, layers := range [][]manager.CompatibilityLayer{wine, nil} {
+		targets, err := resolveTargets(rc, appManifest, verdict, info, layers)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -438,7 +438,7 @@ func TestResolveTargets_ExtAction(t *testing.T) {
 				t.Fatalf("expected one target, got %+v", targets)
 			}
 			got := filepath.Base(targets[0].Strategy.FullTargetPath)
-			gotWine := len(targets[0].Runners) > 0
+			gotWine := len(targets[0].CompatibilityLayers) > 0
 			if got != tc.want || gotWine != tc.wantWine {
 				t.Fatalf("got %s (wine: %v), want %s (wine: %v)", got, gotWine, tc.want, tc.wantWine)
 			}
@@ -446,18 +446,18 @@ func TestResolveTargets_ExtAction(t *testing.T) {
 	}
 }
 
-func TestResolveTargets_SeveralRunners(t *testing.T) {
+func TestResolveTargets_SeveralCompatibilityLayers(t *testing.T) {
 	t.Parallel()
 
 	runtime, wine := linuxWithWine()
-	runners := append([]manager.Runner{{Name: "umu", Platform: ox.PlatformWindows}}, wine...)
+	layers := append([]manager.CompatibilityLayer{{Name: "umu", Platform: ox.PlatformWindows}}, wine...)
 	rc := &butlerd.RequestContext{Ctx: t.Context(), Consumer: &state.Consumer{}}
 	info := withInstallFolderInfo{installFolder: t.TempDir(), runtime: runtime}
 	verdict := &dash.Verdict{Candidates: []*dash.Candidate{
 		{Path: "game.exe", Flavor: dash.FlavorNativeWindows},
 	}}
 
-	targets, err := resolveTargets(rc, nil, verdict, info, runners)
+	targets, err := resolveTargets(rc, nil, verdict, info, layers)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -465,29 +465,29 @@ func TestResolveTargets_SeveralRunners(t *testing.T) {
 		t.Fatalf("expected one target for the executable, got %+v", targets)
 	}
 	var names []string
-	for _, runner := range targets[0].Runners {
-		names = append(names, runner.Name)
+	for _, layer := range targets[0].CompatibilityLayers {
+		names = append(names, layer.Name)
 	}
 	if !slices.Equal(names, []string{"umu", "wine"}) {
-		t.Fatalf("expected both runners, preferred first, got %v", names)
+		t.Fatalf("expected both layers, preferred first, got %v", names)
 	}
 
-	runner, err := runnerForTarget(targets[0], runners, "", "", false)
+	layer, err := compatibilityLayerForTarget(targets[0], layers, "", "", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if runner == nil || runner.Name != "umu" {
-		t.Fatalf("expected the launch to go through the first runner, got %+v", runner)
+	if layer == nil || layer.Name != "umu" {
+		t.Fatalf("expected the launch to go through the first layer, got %+v", layer)
 	}
 
-	runners[0].OwnContainer = true
-	_, err = runnerForTarget(targets[0], runners, "", "", true)
-	if !errors.Is(err, butlerd.CodeLaunchRunnerNoSandbox) {
-		t.Fatalf("expected a sandboxed launch not to switch runners but fail, got %v", err)
+	layers[0].OwnContainer = true
+	_, err = compatibilityLayerForTarget(targets[0], layers, "", "", true)
+	if !errors.Is(err, butlerd.CodeLaunchCompatibilityLayerNoSandbox) {
+		t.Fatalf("expected a sandboxed launch not to switch layers but fail, got %v", err)
 	}
-	runner, err = runnerForTarget(targets[0], runners, "wine", "", true)
-	if err != nil || runner.Name != "wine" {
-		t.Fatalf("expected a sandboxed launch through wine, got %+v, %v", runner, err)
+	layer, err = compatibilityLayerForTarget(targets[0], layers, "wine", "", true)
+	if err != nil || layer.Name != "wine" {
+		t.Fatalf("expected a sandboxed launch through wine, got %+v, %v", layer, err)
 	}
 
 	// the launch's own request, then the cave's saved choice
@@ -499,34 +499,34 @@ func TestResolveTargets_SeveralRunners(t *testing.T) {
 		{"umu", "wine", "umu"},
 		{"wine", "retroarch", "wine"},
 	} {
-		runner, err = runnerForTarget(targets[0], runners, tc.requested, tc.saved, false)
+		layer, err = compatibilityLayerForTarget(targets[0], layers, tc.requested, tc.saved, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if runner == nil || runner.Name != tc.want {
-			t.Fatalf("requested (%s), saved (%s): expected (%s), got %+v", tc.requested, tc.saved, tc.want, runner)
+		if layer == nil || layer.Name != tc.want {
+			t.Fatalf("requested (%s), saved (%s): expected (%s), got %+v", tc.requested, tc.saved, tc.want, layer)
 		}
 	}
 
 	// a request that can't be met fails, whatever is saved
 	notAvailable := func(target *butlerd.LaunchTarget, requested string) {
 		t.Helper()
-		_, err := runnerForTarget(target, runners, requested, "wine", false)
-		if !errors.Is(err, butlerd.CodeLaunchRunnerNotAvailable) {
-			t.Fatalf("requesting (%s): expected CodeLaunchRunnerNotAvailable, got %v", requested, err)
+		_, err := compatibilityLayerForTarget(target, layers, requested, "wine", false)
+		if !errors.Is(err, butlerd.CodeLaunchCompatibilityLayerNotAvailable) {
+			t.Fatalf("requesting (%s): expected CodeLaunchCompatibilityLayerNotAvailable, got %v", requested, err)
 		}
 	}
 	notAvailable(targets[0], "retroarch")
 	notAvailable(&butlerd.LaunchTarget{}, "wine")
 
-	_, err = runnerForTarget(targets[0], runners, "", "retroarch", false)
-	if !errors.Is(err, butlerd.CodeLaunchRunnerNotAvailable) {
-		t.Fatalf("expected a saved runner the target doesn't have to fail, got %v", err)
+	_, err = compatibilityLayerForTarget(targets[0], layers, "", "retroarch", false)
+	if !errors.Is(err, butlerd.CodeLaunchCompatibilityLayerNotAvailable) {
+		t.Fatalf("expected a saved layer the target doesn't have to fail, got %v", err)
 	}
-	// the saved runner is for the cave's targets that need one
-	runner, err = runnerForTarget(&butlerd.LaunchTarget{}, runners, "", "wine", false)
-	if err != nil || runner != nil {
-		t.Fatalf("expected a target the machine runs to ignore the saved runner, got %+v, %v", runner, err)
+	// the saved layer is for the cave's targets that need one
+	layer, err = compatibilityLayerForTarget(&butlerd.LaunchTarget{}, layers, "", "wine", false)
+	if err != nil || layer != nil {
+		t.Fatalf("expected a target the machine runs to ignore the saved layer, got %+v, %v", layer, err)
 	}
 }
 
@@ -541,7 +541,7 @@ func TestPrepareLaunchUnscoped(t *testing.T) {
 	if !slices.Equal(args, action.Args) {
 		t.Fatalf("unexpected launch arguments: %v", args)
 	}
-	// Execution can add runner-specific settings without changing the
+	// Execution can add layer-specific settings without changing the
 	// manifest or a subsequent launch's base environment.
 	args[0] = "--fullscreen"
 	env["WINEPREFIX"] = "/prefix"

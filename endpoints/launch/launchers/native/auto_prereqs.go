@@ -22,7 +22,7 @@ import (
 )
 
 func handleAutoPrereqs(params launch.LauncherParams, h prereqs.Handler) ([]string, error) {
-	switch manager.RunsAs(params.Runner).Platform {
+	switch manager.RunsAs(params.CompatibilityLayer).Platform {
 	case ox.PlatformWindows:
 		return handleAutoPrereqsWindows(params, h)
 	default:

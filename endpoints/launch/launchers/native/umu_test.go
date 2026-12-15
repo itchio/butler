@@ -34,8 +34,8 @@ func TestUmuSlowClient(t *testing.T) {
 	receiving := make(chan struct{})
 	resume := make(chan struct{})
 	var events []string
-	rc.InterceptNotification("LaunchRunnerSetup", func(method string, params any) error {
-		events = append(events, params.(butlerd.LaunchRunnerSetupNotification).Message)
+	rc.InterceptNotification("LaunchCompatibilityLayerSetup", func(method string, params any) error {
+		events = append(events, params.(butlerd.LaunchCompatibilityLayerSetupNotification).Message)
 		close(receiving)
 		<-resume
 		return nil

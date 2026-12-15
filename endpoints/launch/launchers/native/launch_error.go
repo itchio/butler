@@ -132,15 +132,15 @@ func exitError(logMessage string, exitCode int64, signal syscall.Signal, goos st
 // launchWrapper names the outermost program that sits between butler and
 // the game, or returns "" when butler starts the game's own executable. A runtime the
 // game is written for (love, java) counts as the game
-func launchWrapper(goos string, sandbox bool, runnerName string, templated bool, target string, installFolder string) string {
+func launchWrapper(goos string, sandbox bool, layerName string, templated bool, target string, installFolder string) string {
 	switch {
 	// the windows sandbox starts the game itself under another account
 	case sandbox && goos != "windows":
 		return "the sandbox"
 	case templated:
 		return "the launch options"
-	case runnerName != "":
-		return runnerName
+	case layerName != "":
+		return layerName
 	case goos == "darwin" && inAppBundle(target, installFolder):
 		return "open"
 	}

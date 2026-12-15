@@ -29,7 +29,7 @@ echo "game output" >&2`, []string{"LaunchRunning", "LaunchExited"}, false},
 		{"quiet exit", "exit 0", []string{"LaunchExited"}, false},
 		{"quick exit", `echo "` + handoverLine + `" >&2
 exit 1`, []string{"LaunchRunning", "LaunchExited"}, true},
-		{"cancel", "echo 'downloading' >&2\nexec sleep 30", []string{"LaunchRunnerSetup", "LaunchExited"}, false},
+		{"cancel", "echo 'downloading' >&2\nexec sleep 30", []string{"LaunchCompatibilityLayerSetup", "LaunchExited"}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -39,12 +39,12 @@ exit 1`, []string{"LaunchRunning", "LaunchExited"}, true},
 			defer cancel()
 			rc := &butlerd.RequestContext{Ctx: ctx, Consumer: &state.Consumer{}}
 			var events []string
-			var setupLines []butlerd.LaunchRunnerSetupNotification
-			for _, method := range []string{"LaunchRunnerSetup", "LaunchRunning", "LaunchExited"} {
+			var setupLines []butlerd.LaunchCompatibilityLayerSetupNotification
+			for _, method := range []string{"LaunchCompatibilityLayerSetup", "LaunchRunning", "LaunchExited"} {
 				rc.InterceptNotification(method, func(method string, p any) error {
 					events = append(events, method)
-					if method == "LaunchRunnerSetup" {
-						setupLines = append(setupLines, p.(butlerd.LaunchRunnerSetupNotification))
+					if method == "LaunchCompatibilityLayerSetup" {
+						setupLines = append(setupLines, p.(butlerd.LaunchCompatibilityLayerSetupNotification))
 						if tc.name == "cancel" {
 							cancel()
 						}
@@ -57,7 +57,7 @@ exit 1`, []string{"LaunchRunning", "LaunchExited"}, true},
 				RequestContext: rc, Ctx: ctx,
 				InstallFolder: dir, FullTargetPath: script,
 				Candidate: &dash.Candidate{},
-				Runner: &manager.Runner{
+				CompatibilityLayer: &manager.CompatibilityLayer{
 					Name: "umu", ProvidesPrereqs: true,
 					Wrapper: manager.Wrapper{WrapperBinary: script},
 				},
@@ -76,7 +76,7 @@ exit 1`, []string{"LaunchRunning", "LaunchExited"}, true},
 			}
 			if tc.name == "cancel" {
 				require.ErrorIs(t, ctx.Err(), context.Canceled)
-				require.Equal(t, []butlerd.LaunchRunnerSetupNotification{{Runner: "umu", Message: "downloading"}}, setupLines)
+				require.Equal(t, []butlerd.LaunchCompatibilityLayerSetupNotification{{Name: "umu", Message: "downloading"}}, setupLines)
 			}
 		})
 	}

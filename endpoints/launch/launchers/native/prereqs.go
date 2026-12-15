@@ -16,12 +16,12 @@ import (
 
 func handlePrereqs(params launch.LauncherParams) error {
 	ph, err := prereqs.NewHandler(prereqs.Params{
-		RequestContext: params.RequestContext,
-		APIKey:         params.Access.APIKey,
-		Runner:         params.Runner,
-		Consumer:       params.RequestContext.Consumer,
-		PrereqsDir:     params.PrereqsDir,
-		Force:          params.ForcePrereqs,
+		RequestContext:     params.RequestContext,
+		APIKey:             params.Access.APIKey,
+		CompatibilityLayer: params.CompatibilityLayer,
+		Consumer:           params.RequestContext.Consumer,
+		PrereqsDir:         params.PrereqsDir,
+		Force:              params.ForcePrereqs,
 	})
 	if err != nil {
 		return err

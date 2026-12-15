@@ -8,9 +8,8 @@ import (
 	"github.com/itchio/ox"
 )
 
-// A Runner lets this machine run executables built for another platform,
-// the way wine runs windows ones.
-type Runner struct {
+// A CompatibilityLayer runs executables built for another platform.
+type CompatibilityLayer struct {
 	// identifies it to clients, like "wine"
 	Name string
 	// the platform whose executables it runs
@@ -33,7 +32,7 @@ type Runner struct {
 	OwnContainer bool
 }
 
-// Wrapper is the command line of a runner.
+// Wrapper is the command line of a compatibility layer.
 type Wrapper struct {
 	// full path to the wrapper, like "wine"
 	WrapperBinary string
@@ -52,28 +51,28 @@ type Wrapper struct {
 	NeedRelativeTarget bool
 }
 
-// Runtime is what an executable is run as through the runner.
-func (r Runner) Runtime() ox.Runtime {
+// Runtime is what an executable is run as through the layer.
+func (layer CompatibilityLayer) Runtime() ox.Runtime {
 	return ox.Runtime{
-		Platform: r.Platform,
-		Is64:     r.Is64,
+		Platform: layer.Platform,
+		Is64:     layer.Is64,
 	}
 }
 
-// RunsAs is what an executable is run as: the runner's runtime when it
+// RunsAs is what an executable is run as: the layer's runtime when it
 // goes through one, this machine's otherwise.
-func RunsAs(runner *Runner) ox.Runtime {
-	if runner == nil {
+func RunsAs(layer *CompatibilityLayer) ox.Runtime {
+	if layer == nil {
 		return ox.CurrentRuntime()
 	}
-	return runner.Runtime()
+	return layer.Runtime()
 }
 
-// Command returns how to run target with args through the runner: the
+// Command returns how to run target with args through the layer: the
 // program to start, its arguments, and the directory it has to be started
 // from, empty when any will do.
-func (r Runner) Command(target string, args []string) (name string, runArgs []string, dir string) {
-	wr := r.Wrapper
+func (layer CompatibilityLayer) Command(target string, args []string) (name string, runArgs []string, dir string) {
+	wr := layer.Wrapper
 
 	if wr.NeedRelativeTarget {
 		dir = filepath.Dir(target)
@@ -85,19 +84,18 @@ func (r Runner) Command(target string, args []string) (name string, runArgs []st
 	return wr.WrapperBinary, runArgs, dir
 }
 
-// FindRunners looks for the runners installed on this machine, preferred
-// first.
-func FindRunners(consumer *state.Consumer) []Runner {
+// FindCompatibilityLayers returns installed layers in preference order.
+func FindCompatibilityLayers(consumer *state.Consumer) []CompatibilityLayer {
 	machine := ox.CurrentRuntime()
 	if machine.Platform == ox.PlatformWindows {
 		return nil
 	}
 
-	var runners []Runner
+	var layers []CompatibilityLayer
 
 	if winePath, err := exec.LookPath("wine"); err == nil {
 		consumer.Debugf("Found wine at: (%s)", winePath)
-		runners = append(runners, Runner{
+		layers = append(layers, CompatibilityLayer{
 			Name:     "wine",
 			Platform: ox.PlatformWindows,
 			Is64:     machine.Is64,
@@ -114,7 +112,7 @@ func FindRunners(consumer *state.Consumer) []Runner {
 	if machine.Platform == ox.PlatformLinux {
 		if umuPath, err := exec.LookPath("umu-run"); err == nil {
 			consumer.Debugf("Found umu at: (%s)", umuPath)
-			runners = append(runners, Runner{
+			layers = append(layers, CompatibilityLayer{
 				Name:     "umu",
 				Platform: ox.PlatformWindows,
 				Is64:     machine.Is64,
@@ -133,5 +131,5 @@ func FindRunners(consumer *state.Consumer) []Runner {
 		}
 	}
 
-	return runners
+	return layers
 }

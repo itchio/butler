@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_FindRunnersPrefersWine(t *testing.T) {
+func Test_FindCompatibilityLayersPrefersWine(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("umu is only available on Linux")
 	}
@@ -22,21 +22,21 @@ func Test_FindRunnersPrefersWine(t *testing.T) {
 	consumer := &state.Consumer{}
 
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "umu-run"), nil, 0o755))
-	runners := manager.FindRunners(consumer)
-	require.Len(t, runners, 1)
-	assert.Equal(t, "umu", runners[0].Name)
+	layers := manager.FindCompatibilityLayers(consumer)
+	require.Len(t, layers, 1)
+	assert.Equal(t, "umu", layers[0].Name)
 
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "wine"), nil, 0o755))
-	runners = manager.FindRunners(consumer)
-	require.Len(t, runners, 2)
-	assert.Equal(t, "wine", runners[0].Name)
-	assert.Equal(t, "umu", runners[1].Name)
+	layers = manager.FindCompatibilityLayers(consumer)
+	require.Len(t, layers, 2)
+	assert.Equal(t, "wine", layers[0].Name)
+	assert.Equal(t, "umu", layers[1].Name)
 }
 
-func Test_RunnerCommand(t *testing.T) {
+func Test_CompatibilityLayerCommand(t *testing.T) {
 	target := filepath.Join("games", "sample", "Game.exe")
 
-	wine := manager.Runner{Wrapper: manager.Wrapper{
+	wine := manager.CompatibilityLayer{Wrapper: manager.Wrapper{
 		WrapperBinary:      "/usr/bin/wine",
 		NeedRelativeTarget: true,
 	}}

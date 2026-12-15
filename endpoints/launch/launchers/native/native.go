@@ -73,8 +73,9 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 	}
 
 	err = nil
-	if params.Runner != nil && params.Runner.ProvidesPrereqs {
-		consumer.Infof("Skipping prereqs, (%s) brings its own", params.Runner.Name)
+	layer := params.CompatibilityLayer
+	if layer != nil && layer.ProvidesPrereqs {
+		consumer.Infof("Skipping prereqs, (%s) brings its own", layer.Name)
 	} else {
 		err = handlePrereqs(params)
 	}
@@ -138,16 +139,16 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 	fullTargetPath := params.FullTargetPath
 	args := params.Args
 
-	var runnerName string
-	if params.Runner != nil {
-		runnerName = params.Runner.Name
+	var layerName string
+	if layer != nil {
+		layerName = layer.Name
 		var dir string
-		fullTargetPath, args, dir = params.Runner.Command(fullTargetPath, args)
+		fullTargetPath, args, dir = layer.Command(fullTargetPath, args)
 		if dir != "" {
 			cwd = dir
 		}
 
-		if prefixVar := params.Runner.PrefixVar; prefixVar != "" {
+		if prefixVar := layer.PrefixVar; prefixVar != "" {
 			err := os.MkdirAll(params.PrefixFolder, 0o755)
 			if err != nil {
 				return errors.WithStack(err)
@@ -155,7 +156,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			consumer.Infof("Keeping windows files in (%s)", params.PrefixFolder)
 			envMap[prefixVar] = params.PrefixFolder
 		}
-		for k, v := range params.Runner.Env {
+		for k, v := range layer.Env {
 			envMap[k] = v
 		}
 	}
@@ -168,7 +169,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			args = append([]string{name}, args...)
 			name = "love"
 			fullTargetPath = "love"
-			runnerName = ""
+			layerName = ""
 			consumer.Infof("We're launching a .love bundle, trying to execute with love runtime")
 		case dash.FlavorJar:
 			javaPath, err := exec.LookPath("java")
@@ -179,7 +180,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 			args = append([]string{"-jar", name}, args...)
 			name = "java"
 			fullTargetPath = javaPath
-			runnerName = ""
+			layerName = ""
 			consumer.Infof("We're launching a .jar, trying to execute with Java runtime")
 		}
 	}
@@ -265,7 +266,7 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 
 		TempDir:       tempDir,
 		InstallFolder: params.InstallFolder,
-		Runtime:       manager.RunsAs(params.Runner),
+		Runtime:       manager.RunsAs(layer),
 
 		AttachParams:     l.AttachParams(params),
 		FirejailParams:   l.FirejailParams(params),
@@ -287,10 +288,10 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		return sandboxNotAvailableError("firejail")
 	}
 
-	wrapper := launchWrapper(runtime.GOOS, params.Sandbox, runnerName, fullTargetPath != runtimePath, fullTargetPath, params.InstallFolder)
+	wrapper := launchWrapper(runtime.GOOS, params.Sandbox, layerName, fullTargetPath != runtimePath, fullTargetPath, params.InstallFolder)
 
 	var setup *umuSetup
-	if runnerName == "umu" {
+	if layerName == "umu" {
 		setup = newUmuSetup(params.RequestContext, markRunning)
 		runParams.OnStart = setup.onStart
 		stderr.onLine = setup.onLine
@@ -425,9 +426,9 @@ func (l *Launcher) FujiParams(params launch.LauncherParams) runner.FujiParams {
 			consumer.Infof("Proceeding with sandbox setup...")
 
 			res, err := shell.RunSelf(params.Ctx, shell.RunSelfParams{
-				Runner:     params.Runner,
-				Consumer:   consumer,
-				PrereqsDir: params.PrereqsDir,
+				CompatibilityLayer: params.CompatibilityLayer,
+				Consumer:           consumer,
+				PrereqsDir:         params.PrereqsDir,
 				Args: []string{
 					"--elevate",
 					"fuji",

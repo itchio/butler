@@ -465,7 +465,10 @@ notifications as the queue advances.
 ### Let Butler run the game
 
 Call `Launch.GetTargets` with a `caveId` to build a picker. Each target includes
-an action, a launch strategy and any compatible runners on this machine.
+an action, a launch strategy and `compatibilityLayers` in preference order.
+An empty list means the target runs directly. Save a layer's `name` as
+`CaveSettings.compatibilityLayer` or pass `Launch.compatibilityLayer` for
+one launch. Targets that run directly ignore the saved preference.
 You can refresh the picker while a game is running.
 
 Call `Launch` with the same `caveId`. To launch a specific choice, pass its
@@ -489,14 +492,14 @@ Keep handling requests on the connection while `Launch` is pending.
     Reply when the game closes.
 
 For native games, Butler sends `LaunchRunning` when the process starts.
-With umu, Butler waits for the runner to hand over to the game before
+With umu, Butler waits for hand-over to the game before
 sending `LaunchRunning` and starting playtime. The PID still identifies
-the process Butler started. During setup, `LaunchRunnerSetup` carries
-best-effort diagnostic lines. Display them as plain text until
-`LaunchRunning` arrives or `Launch` returns. Cancelling the launch also
-stops setup.
+the process Butler started. During setup, `LaunchCompatibilityLayerSetup` carries
+the layer name in `name` and a diagnostic line in `message`. Display the lines
+as plain text until `LaunchRunning` arrives or `Launch` returns. Cancelling
+the launch also stops setup.
 
-Butler sends `LaunchExited` when the native runner finishes, even if setup
+Butler sends `LaunchExited` when the native process finishes, even if setup
 failed before `LaunchRunning`. For HTML games, `LaunchRunning` and
 `LaunchExited` surround the `HTMLLaunch` request and define the play interval.
 
@@ -688,7 +691,7 @@ on user clicks install:
 
 on user clicks play:
   Launch(caveId, prereqsDir)
-  (subscribe to PrereqsStarted / PrereqsTaskState / LaunchRunnerSetup / LaunchRunning / LaunchExited;
+  (subscribe to PrereqsStarted / PrereqsTaskState / LaunchCompatibilityLayerSetup / LaunchRunning / LaunchExited;
    answer PickManifestAction / AcceptLicense / ShellLaunch / URLLaunch / HTMLLaunch as needed)
 
 on user clicks update:

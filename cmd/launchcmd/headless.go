@@ -100,8 +100,8 @@ func (h *headlessClient) HandleNotification(conn jsonrpc2.Conn, notif jsonrpc2.N
 				comm.Logf("%s", params.Message)
 			}
 		}
-	case "LaunchRunnerSetup":
-		var params butlerd.LaunchRunnerSetupNotification
+	case "LaunchCompatibilityLayerSetup":
+		var params butlerd.LaunchCompatibilityLayerSetupNotification
 		if decode(&params) {
 			comm.Log(params.Message)
 		}

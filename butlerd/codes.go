@@ -30,9 +30,9 @@ var codeMessages = map[Code]string{
 
 	CodeLaunchStrategyNotAllowed: "This title cannot be launched by this client.",
 
-	CodeLaunchRunnerNotAvailable: "The requested runner is not available for this launch target.",
+	CodeLaunchCompatibilityLayerNotAvailable: "The requested compatibility layer is not available for this launch target.",
 
-	CodeLaunchRunnerNoSandbox: "The sandbox can't be used with the runner this title is launched through.",
+	CodeLaunchCompatibilityLayerNoSandbox: "The selected compatibility layer cannot run with the sandbox enabled.",
 
 	CodeLaunchBlocked: "The operating system blocked this game from running.",
 

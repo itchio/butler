@@ -50,7 +50,7 @@ func GetFilteredUploads(rc *butlerd.RequestContext, game *itchio.Game) (*manager
 	if numInputs == 0 {
 		consumer.Infof("No uploads found at all (that we can access)")
 	}
-	uploadsFilterResult := manager.NarrowDownUploads(consumer, game, uploads.Uploads, ox.CurrentRuntime(), manager.FindRunners(consumer))
+	uploadsFilterResult := manager.NarrowDownUploads(consumer, game, uploads.Uploads, ox.CurrentRuntime(), manager.FindCompatibilityLayers(consumer))
 	consumer.Debugf("Narrow returned %d uploads", len(uploadsFilterResult.Uploads))
 
 	numResults := len(uploadsFilterResult.Uploads)

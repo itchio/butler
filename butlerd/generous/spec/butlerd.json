@@ -2891,7 +2891,7 @@
     },
     {
       "method": "Launch.GetTargets",
-      "doc": "List the targets available to @@LaunchParams on this machine. Each\ntarget includes an action, a launch strategy and any compatible runners.\nUse this list to build a target picker or configure a preferred target.\n\nButler refreshes upload metadata from itch.io and uses cached metadata\nif the refresh fails. You can request the list while a game is running.\nAn install or update in progress can change the results.",
+      "doc": "List the targets available to @@LaunchParams on this machine. Each\ntarget includes an action, a launch strategy and the available\ncompatibility layers.\nUse this list to build a target picker or configure a preferred target.\n\nButler refreshes upload metadata from itch.io and uses cached metadata\nif the refresh fails. You can request the list while a game is running.\nAn install or update in progress can change the results.",
       "caller": "client",
       "params": {
         "fields": [
@@ -2966,8 +2966,8 @@
             "optional": true
           },
           {
-            "name": "runner",
-            "doc": "Name of the runner to launch through, one of those the launch\ntarget lists (see @@LaunchRunner). Takes precedence over the runner\ncave setting. If the target doesn't list it, the launch fails with\nCodeLaunchRunnerNotAvailable. A sandboxed launch through a runner\nthe sandbox can't be used with fails with CodeLaunchRunnerNoSandbox,\nwhichever way the runner was chosen.",
+            "name": "compatibilityLayer",
+            "doc": "Name of a compatibility layer listed by the selected target.\nOverrides the cave's compatibilityLayer setting for this launch.\nIf neither is set, Butler uses the first layer the target lists.\nAn unavailable layer fails with CodeLaunchCompatibilityLayerNotAvailable.\nA layer incompatible with the requested sandbox fails with\nCodeLaunchCompatibilityLayerNoSandbox.",
             "type": "string",
             "optional": true
           },
@@ -4260,13 +4260,13 @@
       }
     },
     {
-      "method": "LaunchRunnerSetup",
-      "doc": "Best-effort startup output from a runner during @@LaunchParams.\nDisplay lines as plain text. They may be truncated or dropped, even\non a successful launch. Stop displaying setup when\n@@LaunchRunningNotification arrives or the launch returns.",
+      "method": "LaunchCompatibilityLayerSetup",
+      "doc": "Best-effort diagnostic output during compatibility layer setup\nin @@LaunchParams.\nDisplay lines as plain text. They may be truncated or dropped, even\non a successful launch. Stop displaying setup when\n@@LaunchRunningNotification arrives or the launch returns.",
       "params": {
         "fields": [
           {
-            "name": "runner",
-            "doc": "Runner name as listed on the launch target.",
+            "name": "name",
+            "doc": "Compatibility layer name as listed on the launch target.",
             "type": "string"
           },
           {
@@ -4279,7 +4279,7 @@
     },
     {
       "method": "LaunchRunning",
-      "doc": "Butler starts tracking playtime when the native process starts, or\nwhen the runner hands over to the game if it has a setup phase.\nFor HTML games Butler sends this immediately before @@HTMLLaunchParams.",
+      "doc": "Butler starts tracking playtime when the native process starts, or\nwhen the compatibility layer hands over to the game if it has a setup phase.\nFor HTML games Butler sends this immediately before @@HTMLLaunchParams.",
       "params": {
         "fields": [
           {
@@ -4293,7 +4293,7 @@
     },
     {
       "method": "LaunchExited",
-      "doc": "Butler sends this when the native runner or the @@HTMLLaunchParams\nrequest finishes, including when it returns an error.",
+      "doc": "Butler sends this when the native process or the @@HTMLLaunchParams\nrequest finishes, including when it returns an error.",
       "params": {
         "fields": null
       }
@@ -4617,13 +4617,13 @@
         },
         {
           "name": "host",
-          "doc": "Deprecated. The runtime the target is run as: its first runner's\nwhen it has runners, otherwise the machine's. Clients should tell\nhow a target runs from runners, and what it is from the strategy's\ncandidate.",
+          "doc": "Deprecated. Use compatibilityLayers to see how the target can run\nand the strategy's candidate to identify the executable.",
           "type": "LaunchHost"
         },
         {
-          "name": "runners",
-          "doc": "What this target can be run through when the machine doesn't run\nit by itself, preferred first. Empty when the machine runs it.",
-          "type": "LaunchRunner[]"
+          "name": "compatibilityLayers",
+          "doc": "Available compatibility layers in preference order. Empty when\nthe target runs directly.",
+          "type": "CompatibilityLayer[]"
         },
         {
           "name": "strategy",
@@ -4644,12 +4644,12 @@
       ]
     },
     {
-      "name": "LaunchRunner",
-      "doc": "Something a launch target is run through because the machine can't run\nit by itself, like wine for a windows executable. What kind of target\nit is for is told by the target's own strategy and candidate.",
+      "name": "CompatibilityLayer",
+      "doc": "A compatibility layer runs executables built for another platform.",
       "fields": [
         {
           "name": "name",
-          "doc": "Identifies the runner, for example \"wine\". This is the name a\ncave's runner setting takes.",
+          "doc": "Name used in launch requests and cave settings, e.g. \"wine\" or \"umu\".",
           "type": "string"
         }
       ]
@@ -5731,8 +5731,8 @@
           "optional": true
         },
         {
-          "name": "runner",
-          "doc": "Name of the runner to launch this game through, one of those its\nlaunch target lists (see @@LaunchRunner). If a target that needs a\nrunner doesn't list it (e.g. the runner was uninstalled), the\nlaunch fails with CodeLaunchRunnerNotAvailable. It has no effect on\na target that lists no runners.",
+          "name": "compatibilityLayer",
+          "doc": "Preferred compatibility layer for this installation. Targets that\nrun directly ignore this setting. Other targets must list the\nselected layer or the launch fails with\nCodeLaunchCompatibilityLayerNotAvailable.",
           "type": "string",
           "optional": true
         }
@@ -9427,13 +9427,13 @@
           "value": 5002
         },
         {
-          "name": "LaunchRunnerNotAvailable",
-          "doc": "The runner requested via LaunchParams.runner or the cave's runner\nsetting is not one the selected launch target can be run through",
+          "name": "LaunchCompatibilityLayerNotAvailable",
+          "doc": "The selected target does not support the requested or saved compatibility layer.",
           "value": 5003
         },
         {
-          "name": "LaunchRunnerNoSandbox",
-          "doc": "The launch is sandboxed, and the sandbox can't be used with the\nrunner the launch goes through",
+          "name": "LaunchCompatibilityLayerNoSandbox",
+          "doc": "The selected compatibility layer cannot run with the sandbox enabled.",
           "value": 5004
         },
         {

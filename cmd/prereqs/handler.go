@@ -39,11 +39,11 @@ var _ Handler = (*handler)(nil)
 type Params struct {
 	RequestContext *butlerd.RequestContext
 	APIKey         string
-	// set when the prereqs are for what a runner runs, not this machine
-	Runner     *manager.Runner
-	Consumer   *state.Consumer
-	PrereqsDir string
-	Force      bool
+	// Set for prerequisites installed through a compatibility layer.
+	CompatibilityLayer *manager.CompatibilityLayer
+	Consumer           *state.Consumer
+	PrereqsDir         string
+	Force              bool
 }
 
 type handler struct {
@@ -79,7 +79,7 @@ func (h *handler) consumer() *state.Consumer {
 }
 
 func (h *handler) runtime() ox.Runtime {
-	return manager.RunsAs(h.params.Runner)
+	return manager.RunsAs(h.params.CompatibilityLayer)
 }
 
 func (h *handler) platform() ox.Platform {

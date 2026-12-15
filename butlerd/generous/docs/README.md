@@ -8247,7 +8247,8 @@ pairs each manifest action with its matching files and folders.</p>
 
 <p>
 <p>List the targets available to <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code> on this machine. Each
-target includes an action, a launch strategy and any compatible runners.
+target includes an action, a launch strategy and the available
+compatibility layers.
 Use this list to build a target picker or configure a preferred target.</p>
 
 <p>Butler refreshes upload metadata from itch.io and uses cached metadata
@@ -8303,7 +8304,8 @@ in manifest order.</p>
 
 <p>
 <p>List the targets available to <code class="typename"><span class="type">Launch</span></code> on this machine. Each
-target includes an action, a launch strategy and any compatible runners.
+target includes an action, a launch strategy and the available
+compatibility layers.
 Use this list to build a target picker or configure a preferred target.</p>
 
 <p>Butler refreshes upload metadata from itch.io and uses cached metadata
@@ -8416,14 +8418,14 @@ no target, the launch fails with CodeLaunchTargetNotFound.</p>
 </td>
 </tr>
 <tr>
-<td><code>runner</code></td>
+<td><code>compatibilityLayer</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p><span class="tag">Optional</span> Name of the runner to launch through, one of those the launch
-target lists (see <code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span></code>). Takes precedence over the runner
-cave setting. If the target doesn&rsquo;t list it, the launch fails with
-CodeLaunchRunnerNotAvailable. A sandboxed launch through a runner
-the sandbox can&rsquo;t be used with fails with CodeLaunchRunnerNoSandbox,
-whichever way the runner was chosen.</p>
+<td><p><span class="tag">Optional</span> Name of a compatibility layer listed by the selected target.
+Overrides the cave&rsquo;s compatibilityLayer setting for this launch.
+If neither is set, Butler uses the first layer the target lists.
+An unavailable layer fails with CodeLaunchCompatibilityLayerNotAvailable.
+A layer incompatible with the requested sandbox fails with
+CodeLaunchCompatibilityLayerNoSandbox.</p>
 </td>
 </tr>
 <tr>
@@ -8509,7 +8511,7 @@ throughout the launch. Butler tracks playtime for native and HTML games.</p>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 <tr>
-<td><code>runner</code></td>
+<td><code>compatibilityLayer</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 <tr>
@@ -8779,11 +8781,12 @@ playtime from the start acknowledgement through this reply.</p>
 
 </div>
 
-### LaunchRunnerSetup (notification)
+### LaunchCompatibilityLayerSetup (notification)
 
 
 <p>
-<p>Best-effort startup output from a runner during <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.
+<p>Best-effort diagnostic output during compatibility layer setup
+in <code class="typename"><span class="type" data-tip-selector="#LaunchParams__TypeHint">Launch</span></code>.
 Display lines as plain text. They may be truncated or dropped, even
 on a successful launch. Stop displaying setup when
 <code class="typename"><span class="type" data-tip-selector="#LaunchRunningNotification__TypeHint">LaunchRunning</span></code> arrives or the launch returns.</p>
@@ -8797,9 +8800,9 @@ on a successful launch. Stop displaying setup when
 
 <table class="field-table">
 <tr>
-<td><code>runner</code></td>
+<td><code>name</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p>Runner name as listed on the launch target.</p>
+<td><p>Compatibility layer name as listed on the launch target.</p>
 </td>
 </tr>
 <tr>
@@ -8811,11 +8814,12 @@ on a successful launch. Stop displaying setup when
 </table>
 
 
-<div id="LaunchRunnerSetupNotification__TypeHint" class="tip-content">
-<p>LaunchRunnerSetup (notification) <a href="#/?id=launchrunnersetup-notification">(Go to definition)</a></p>
+<div id="LaunchCompatibilityLayerSetupNotification__TypeHint" class="tip-content">
+<p>LaunchCompatibilityLayerSetup (notification) <a href="#/?id=launchcompatibilitylayersetup-notification">(Go to definition)</a></p>
 
 <p>
-<p>Best-effort startup output from a runner during <code class="typename"><span class="type">Launch</span></code>.
+<p>Best-effort diagnostic output during compatibility layer setup
+in <code class="typename"><span class="type">Launch</span></code>.
 Display lines as plain text. They may be truncated or dropped, even
 on a successful launch. Stop displaying setup when
 <code class="typename"><span class="type">LaunchRunning</span></code> arrives or the launch returns.</p>
@@ -8824,7 +8828,7 @@ on a successful launch. Stop displaying setup when
 
 <table class="field-table">
 <tr>
-<td><code>runner</code></td>
+<td><code>name</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 <tr>
@@ -8840,7 +8844,7 @@ on a successful launch. Stop displaying setup when
 
 <p>
 <p>Butler starts tracking playtime when the native process starts, or
-when the runner hands over to the game if it has a setup phase.
+when the compatibility layer hands over to the game if it has a setup phase.
 For HTML games Butler sends this immediately before <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>.</p>
 
 </p>
@@ -8866,7 +8870,7 @@ sandbox or <code>open</code> for a macOS bundle. Only set for native launches.</
 
 <p>
 <p>Butler starts tracking playtime when the native process starts, or
-when the runner hands over to the game if it has a setup phase.
+when the compatibility layer hands over to the game if it has a setup phase.
 For HTML games Butler sends this immediately before <code class="typename"><span class="type">HTMLLaunch</span></code>.</p>
 
 </p>
@@ -8884,7 +8888,7 @@ For HTML games Butler sends this immediately before <code class="typename"><span
 
 
 <p>
-<p>Butler sends this when the native runner or the <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>
+<p>Butler sends this when the native process or the <code class="typename"><span class="type" data-tip-selector="#HTMLLaunchParams__TypeHint">HTMLLaunch</span></code>
 request finishes, including when it returns an error.</p>
 
 </p>
@@ -8898,7 +8902,7 @@ request finishes, including when it returns an error.</p>
 <p>LaunchExited (notification) <a href="#/?id=launchexited-notification">(Go to definition)</a></p>
 
 <p>
-<p>Butler sends this when the native runner or the <code class="typename"><span class="type">HTMLLaunch</span></code>
+<p>Butler sends this when the native process or the <code class="typename"><span class="type">HTMLLaunch</span></code>
 request finishes, including when it returns an error.</p>
 
 </p>
@@ -12420,17 +12424,15 @@ For implicit launch targets, a minimal one will be generated.</p>
 <tr>
 <td><code>host</code></td>
 <td><code class="typename"><span class="type" data-tip-selector="#LaunchHost__TypeHint">LaunchHost</span></code></td>
-<td><p>Deprecated. The runtime the target is run as: its first runner&rsquo;s
-when it has runners, otherwise the machine&rsquo;s. Clients should tell
-how a target runs from runners, and what it is from the strategy&rsquo;s
-candidate.</p>
+<td><p>Deprecated. Use compatibilityLayers to see how the target can run
+and the strategy&rsquo;s candidate to identify the executable.</p>
 </td>
 </tr>
 <tr>
-<td><code>runners</code></td>
-<td><code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span>[]</code></td>
-<td><p>What this target can be run through when the machine doesn&rsquo;t run
-it by itself, preferred first. Empty when the machine runs it.</p>
+<td><code>compatibilityLayers</code></td>
+<td><code class="typename"><span class="type" data-tip-selector="#CompatibilityLayer__TypeHint">CompatibilityLayer</span>[]</code></td>
+<td><p>Available compatibility layers in preference order. Empty when
+the target runs directly.</p>
 </td>
 </tr>
 <tr>
@@ -12456,8 +12458,8 @@ it by itself, preferred first. Empty when the machine runs it.</p>
 <td><code class="typename"><span class="type">LaunchHost</span></code></td>
 </tr>
 <tr>
-<td><code>runners</code></td>
-<td><code class="typename"><span class="type">LaunchRunner</span>[]</code></td>
+<td><code>compatibilityLayers</code></td>
+<td><code class="typename"><span class="type">CompatibilityLayer</span>[]</code></td>
 </tr>
 <tr>
 <td><code>strategy</code></td>
@@ -12499,13 +12501,11 @@ it by itself, preferred first. Empty when the machine runs it.</p>
 
 </div>
 
-### LaunchRunner (struct)
+### CompatibilityLayer (struct)
 
 
 <p>
-<p>Something a launch target is run through because the machine can&rsquo;t run
-it by itself, like wine for a windows executable. What kind of target
-it is for is told by the target&rsquo;s own strategy and candidate.</p>
+<p>A compatibility layer runs executables built for another platform.</p>
 
 </p>
 
@@ -12518,20 +12518,17 @@ it is for is told by the target&rsquo;s own strategy and candidate.</p>
 <tr>
 <td><code>name</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p>Identifies the runner, for example &ldquo;wine&rdquo;. This is the name a
-cave&rsquo;s runner setting takes.</p>
+<td><p>Name used in launch requests and cave settings, e.g. &ldquo;wine&rdquo; or &ldquo;umu&rdquo;.</p>
 </td>
 </tr>
 </table>
 
 
-<div id="LaunchRunner__TypeHint" class="tip-content">
-<p>LaunchRunner (struct) <a href="#/?id=launchrunner-struct">(Go to definition)</a></p>
+<div id="CompatibilityLayer__TypeHint" class="tip-content">
+<p>CompatibilityLayer (struct) <a href="#/?id=compatibilitylayer-struct">(Go to definition)</a></p>
 
 <p>
-<p>Something a launch target is run through because the machine can&rsquo;t run
-it by itself, like wine for a windows executable. What kind of target
-it is for is told by the target&rsquo;s own strategy and candidate.</p>
+<p>A compatibility layer runs executables built for another platform.</p>
 
 </p>
 
@@ -13763,13 +13760,12 @@ normal selection behavior applies.</p>
 </td>
 </tr>
 <tr>
-<td><code>runner</code></td>
+<td><code>compatibilityLayer</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
-<td><p><span class="tag">Optional</span> Name of the runner to launch this game through, one of those its
-launch target lists (see <code class="typename"><span class="type" data-tip-selector="#LaunchRunner__TypeHint">LaunchRunner</span></code>). If a target that needs a
-runner doesn&rsquo;t list it (e.g. the runner was uninstalled), the
-launch fails with CodeLaunchRunnerNotAvailable. It has no effect on
-a target that lists no runners.</p>
+<td><p><span class="tag">Optional</span> Preferred compatibility layer for this installation. Targets that
+run directly ignore this setting. Other targets must list the
+selected layer or the launch fails with
+CodeLaunchCompatibilityLayerNotAvailable.</p>
 </td>
 </tr>
 </table>
@@ -13809,7 +13805,7 @@ a target that lists no runners.</p>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 <tr>
-<td><code>runner</code></td>
+<td><code>compatibilityLayer</code></td>
 <td><code class="typename"><span class="type builtin-type">string</span></code></td>
 </tr>
 </table>
@@ -15371,14 +15367,12 @@ LaunchParams.allowedStrategies</p>
 </tr>
 <tr>
 <td><code>5003</code></td>
-<td><p>The runner requested via LaunchParams.runner or the cave&rsquo;s runner
-setting is not one the selected launch target can be run through</p>
+<td><p>The selected target does not support the requested or saved compatibility layer.</p>
 </td>
 </tr>
 <tr>
 <td><code>5004</code></td>
-<td><p>The launch is sandboxed, and the sandbox can&rsquo;t be used with the
-runner the launch goes through</p>
+<td><p>The selected compatibility layer cannot run with the sandbox enabled.</p>
 </td>
 </tr>
 <tr>

@@ -61,10 +61,10 @@ func (h *handler) InstallPrereqs(tsc *TaskStateConsumer, plan *PrereqPlan) error
 	args = append(args, []string{"install-prereqs", planPath}...)
 
 	res, err := shell.RunSelf(h.rc().Ctx, shell.RunSelfParams{
-		Consumer:   consumer,
-		Args:       args,
-		Runner:     h.params.Runner,
-		PrereqsDir: h.prereqsDir(),
+		Consumer:           consumer,
+		Args:               args,
+		CompatibilityLayer: h.params.CompatibilityLayer,
+		PrereqsDir:         h.prereqsDir(),
 		OnResult: func(value shell.Any) {
 			switch value["type"] {
 			case "state":

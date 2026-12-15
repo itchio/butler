@@ -140,7 +140,7 @@ func getUploadAndBuild(rc *butlerd.RequestContext, info withInstallFolderInfo) (
 type getTargetsParams struct {
 	info withInstallFolderInfo
 	// wrappers this machine has for executables of other platforms (wine)
-	runners []manager.Runner
+	layers []manager.CompatibilityLayer
 	// fill imports, glibc, SDL and display info on native candidates
 	deepProbe bool
 }
@@ -185,7 +185,7 @@ func getTargets(rc *butlerd.RequestContext, params getTargetsParams) (*getTarget
 	// take the folder away.
 	contentUpload := upload != nil && isContentUploadType(upload.Type)
 
-	targets, err := resolveTargets(rc, appManifest, verdict, info, params.runners)
+	targets, err := resolveTargets(rc, appManifest, verdict, info, params.layers)
 	if err != nil {
 		if !contentUpload {
 			return nil, err
@@ -239,95 +239,91 @@ func opensFolder(targets []*butlerd.LaunchTarget, folder string) bool {
 }
 
 // machine is what launch targets are resolved for: this computer, and the
-// runners it has for other platforms' executables.
+// layers it has for other platforms' executables.
 type machine struct {
 	runtime ox.Runtime
-	runners []manager.Runner
+	layers  []manager.CompatibilityLayer
 }
 
 // placement is how a target runs here: on the computer itself, or through
-// one of its runners.
+// one of its layers.
 type placement struct {
 	// preferred first, none when the computer runs the target itself
-	runners []manager.Runner
-	// what the target is run as, the first runner's when there is one
+	layers []manager.CompatibilityLayer
+	// what the target is run as, the first layer's when there is one
 	runtime ox.Runtime
 }
 
 func (p placement) applyTo(target *butlerd.LaunchTarget) {
 	target.Host = butlerd.LaunchHost{Runtime: p.runtime}
-	target.Runners = nil
-	for _, runner := range p.runners {
-		target.Runners = append(target.Runners, butlerd.LaunchRunner{Name: runner.Name})
+	target.CompatibilityLayers = nil
+	for _, layer := range p.layers {
+		target.CompatibilityLayers = append(target.CompatibilityLayers, butlerd.CompatibilityLayer{Name: layer.Name})
 	}
 }
 
-// runnerForTarget finds the runner a target is launched through. A runner
-// requested for this launch has to be one of the target's, or the launch
-// fails. So does the cave's saved one, for a target that needs a runner.
-// With neither it is the target's first, and nil for a target the machine
-// runs itself. A sandboxed launch fails if the sandbox can't be put around
-// the runner.
-func runnerForTarget(target *butlerd.LaunchTarget, runners []manager.Runner, requested string, saved string, sandbox bool) (*manager.Runner, error) {
-	runner, err := pickRunner(target, runners, requested, saved)
+// A saved layer applies only to targets that need one. An explicit
+// request must match even when the target can run directly.
+func compatibilityLayerForTarget(target *butlerd.LaunchTarget, layers []manager.CompatibilityLayer, requested string, saved string, sandbox bool) (*manager.CompatibilityLayer, error) {
+	layer, err := pickCompatibilityLayer(target, layers, requested, saved)
 	if err != nil {
 		return nil, err
 	}
-	if runner != nil && sandbox && runner.OwnContainer {
-		return nil, errors.WithStack(butlerd.CodeLaunchRunnerNoSandbox)
+	if layer != nil && sandbox && layer.OwnContainer {
+		return nil, errors.WithStack(butlerd.CodeLaunchCompatibilityLayerNoSandbox)
 	}
-	return runner, nil
+	return layer, nil
 }
 
-func pickRunner(target *butlerd.LaunchTarget, runners []manager.Runner, requested string, saved string) (*manager.Runner, error) {
-	var found []*manager.Runner
-	for _, wanted := range target.Runners {
-		for _, runner := range runners {
-			if runner.Name == wanted.Name {
-				found = append(found, &runner)
+func pickCompatibilityLayer(target *butlerd.LaunchTarget, layers []manager.CompatibilityLayer, requested string, saved string) (*manager.CompatibilityLayer, error) {
+	var found []*manager.CompatibilityLayer
+	for _, wanted := range target.CompatibilityLayers {
+		for _, layer := range layers {
+			if layer.Name == wanted.Name {
+				found = append(found, &layer)
 				break
 			}
 		}
 	}
 
-	if requested == "" && len(target.Runners) > 0 {
+	if requested == "" && len(target.CompatibilityLayers) > 0 {
 		requested = saved
 	}
 	if requested != "" {
-		for _, runner := range found {
-			if runner.Name == requested {
-				return runner, nil
+		for _, layer := range found {
+			if layer.Name == requested {
+				return layer, nil
 			}
 		}
-		return nil, errors.WithStack(butlerd.CodeLaunchRunnerNotAvailable)
+		return nil, errors.WithStack(butlerd.CodeLaunchCompatibilityLayerNotAvailable)
 	}
 
-	if len(target.Runners) == 0 {
+	if len(target.CompatibilityLayers) == 0 {
 		return nil, nil
 	}
 	if len(found) == 0 {
-		return nil, errors.Errorf("launch target needs runner (%s), which was not found", target.Runners[0].Name)
+		return nil, errors.Errorf("launch target needs compatibility layer (%s), which was not found", target.CompatibilityLayers[0].Name)
 	}
 	return found[0], nil
 }
 
 // placementFor returns how something runs here: on the computer itself,
-// or for an executable of another platform, through a runner. A nil
+// or for an executable of another platform, through a compatibility layer. A nil
 // platform is anything that isn't tied to one.
 func (m machine) placementFor(platform *ox.Platform) (placement, bool) {
 	if platform == nil || *platform == m.runtime.Platform {
 		return placement{runtime: m.runtime}, true
 	}
-	var runners []manager.Runner
-	for _, runner := range m.runners {
-		if runner.Platform == *platform {
-			runners = append(runners, runner)
+	var layers []manager.CompatibilityLayer
+	for _, layer := range m.layers {
+		if layer.Platform == *platform {
+			layers = append(layers, layer)
 		}
 	}
-	if len(runners) == 0 {
+	if len(layers) == 0 {
 		return placement{}, false
 	}
-	return placement{runners: runners, runtime: runners[0].Runtime()}, true
+	return placement{layers: layers, runtime: layers[0].Runtime()}, true
 }
 
 // resolveTargets lists the ways to launch what is in the install folder:
@@ -337,14 +333,14 @@ func resolveTargets(rc *butlerd.RequestContext,
 	appManifest *manifest.Manifest,
 	verdict *dash.Verdict,
 	info withInstallFolderInfo,
-	runners []manager.Runner,
+	layers []manager.CompatibilityLayer,
 ) ([]*butlerd.LaunchTarget, error) {
 	consumer := rc.Consumer
 
 	m := machine{runtime: info.runtime}
-	for _, runner := range runners {
-		if runner.Platform != info.runtime.Platform {
-			m.runners = append(m.runners, runner)
+	for _, layer := range layers {
+		if layer.Platform != info.runtime.Platform {
+			m.layers = append(m.layers, layer)
 		}
 	}
 
@@ -391,8 +387,8 @@ func resolveTargets(rc *butlerd.RequestContext,
 		OS:   m.runtime.OS(),
 		Arch: m.runtime.Arch(),
 	}
-	for _, runner := range m.runners {
-		if runner.Platform == ox.PlatformWindows {
+	for _, layer := range m.layers {
+		if layer.Platform == ox.PlatformWindows {
 			filterParams.Runtimes = []dash.Flavor{dash.FlavorNativeWindows, dash.FlavorScriptWindows}
 			break
 		}
@@ -439,10 +435,10 @@ func resolveAction(ctx context.Context,
 	}
 
 	// {{EXT}} names a different file per platform: the one this computer
-	// would run comes first, then the ones its runners would
+	// would run comes first, then the ones its layers would
 	platforms := []ox.Platform{m.runtime.Platform}
-	for _, runner := range m.runners {
-		platforms = append(platforms, runner.Platform)
+	for _, layer := range m.layers {
+		platforms = append(platforms, layer.Platform)
 	}
 
 	forMachine := action.RunsOn(m.runtime.Platform)
@@ -490,7 +486,7 @@ func resolveAction(ctx context.Context,
 		}
 		if target.Strategy.Strategy != butlerd.LaunchStrategyShell {
 			// a script, jar, payload, page or link is the computer's to
-			// run, and nothing a runner would find replaces it
+			// run, and nothing a compatibility layer would find replaces it
 			where, _ := m.placementFor(nil)
 			return finish(target, where), nil
 		}

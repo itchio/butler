@@ -34,10 +34,10 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 	}, func(info withInstallFolderInfo) error {
 		settings := caveSettings(rc, info.cave)
 
-		runners := manager.FindRunners(rc.Consumer)
+		layers := manager.FindCompatibilityLayers(rc.Consumer)
 		targetRes, err := getTargets(rc, getTargetsParams{
-			info:    info,
-			runners: runners,
+			info:   info,
+			layers: layers,
 		})
 		if err != nil {
 			return err
@@ -185,12 +185,12 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			}
 		}
 
-		runner, err := runnerForTarget(target, runners, params.Runner, settings.Runner, sandbox)
+		layer, err := compatibilityLayerForTarget(target, layers, params.CompatibilityLayer, settings.CompatibilityLayer, sandbox)
 		if err != nil {
 			return err
 		}
-		if runner != nil {
-			consumer.Infof("Launching through (%s)", runner.Wrapper.WrapperBinary)
+		if layer != nil {
+			consumer.Infof("Launching through (%s)", layer.Wrapper.WrapperBinary)
 		}
 
 		launcherParams := LauncherParams{
@@ -207,12 +207,12 @@ func Launch(rc *butlerd.RequestContext, params butlerd.LaunchParams) (*butlerd.L
 			Env:             env,
 			CommandTemplate: commandTemplate,
 
-			PrereqsDir:    params.PrereqsDir,
-			ForcePrereqs:  params.ForcePrereqs,
-			Access:        info.access.OnlyAPIKey(),
-			InstallFolder: info.installFolder,
-			Runner:        runner,
-			PrefixFolder:  info.prefixFolder,
+			PrereqsDir:         params.PrereqsDir,
+			ForcePrereqs:       params.ForcePrereqs,
+			Access:             info.access.OnlyAPIKey(),
+			InstallFolder:      info.installFolder,
+			CompatibilityLayer: layer,
+			PrefixFolder:       info.prefixFolder,
 
 			SessionStarted: func() {},
 		}

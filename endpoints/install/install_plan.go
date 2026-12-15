@@ -56,7 +56,7 @@ func getGameUploads(rc *butlerd.RequestContext, conn *sqlite.Conn, gameID int64)
 		return nil, nil, nil, err
 	}
 
-	narrowRes := manager.NarrowDownUploads(consumer, game, baseUploads, ox.CurrentRuntime(), manager.FindRunners(consumer))
+	narrowRes := manager.NarrowDownUploads(consumer, game, baseUploads, ox.CurrentRuntime(), manager.FindCompatibilityLayers(consumer))
 
 	uploads := excludeInstalledUploads(conn, narrowRes.Uploads)
 	incompatibleUploads := excludeInstalledUploads(conn, narrowRes.IncompatibleUploads)

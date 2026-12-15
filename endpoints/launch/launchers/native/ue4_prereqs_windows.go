@@ -205,10 +205,10 @@ func handleUE4Prereqs(params launch.LauncherParams) error {
 
 	consumer.Infof("Attempting elevated UE4 prereqs install")
 	installRes, err := shell.RunSelf(params.Ctx, shell.RunSelfParams{
-		Runner:     params.Runner,
-		Consumer:   consumer,
-		Args:       args,
-		PrereqsDir: params.PrereqsDir,
+		CompatibilityLayer: params.CompatibilityLayer,
+		Consumer:           consumer,
+		Args:               args,
+		PrereqsDir:         params.PrereqsDir,
 	})
 	if err != nil {
 		return errors.WithStack(err)

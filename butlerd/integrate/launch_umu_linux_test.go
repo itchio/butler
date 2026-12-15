@@ -31,7 +31,7 @@ func Test_LaunchUmuSession(t *testing.T) {
 		ac.Entry("game.exe").Write(exe)
 	})
 	install := bi.Install(butlerd.InstallQueueParams{Game: bi.FetchGame(game.ID)})
-	params := butlerd.LaunchParams{CaveID: install.CaveID, ProfileID: profile.ID, Runner: "umu"}
+	params := butlerd.LaunchParams{CaveID: install.CaveID, ProfileID: profile.ID, CompatibilityLayer: "umu"}
 
 	_, err = messages.Launch.TestCall(rc, params)
 	require.ErrorContains(t, err, "Exit code")

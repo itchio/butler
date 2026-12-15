@@ -13,7 +13,7 @@ import (
 type uploadFilter struct {
 	consumer *state.Consumer
 	runtime  ox.Runtime
-	runners  []Runner
+	layers   []CompatibilityLayer
 	game     *itchio.Game
 	// keep both the 32 and the 64-bit build when a game has the two and
 	// both can run
@@ -31,14 +31,14 @@ type NarrowDownUploadsResult struct {
 }
 
 // NarrowDownUploads keeps the uploads a machine with the given runtime and
-// runners can use, best first.
-func NarrowDownUploads(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtime ox.Runtime, runners []Runner) *NarrowDownUploadsResult {
-	consumer.Debugf("Filtering for %v with %d runners", runtime, len(runners))
+// layers can use, best first.
+func NarrowDownUploads(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtime ox.Runtime, layers []CompatibilityLayer) *NarrowDownUploadsResult {
+	consumer.Debugf("Filtering for %v with %d compatibility layers", runtime, len(layers))
 
 	uf := &uploadFilter{
 		consumer: consumer,
 		runtime:  runtime,
-		runners:  runners,
+		layers:   layers,
 		game:     game,
 	}
 
@@ -49,11 +49,11 @@ func NarrowDownUploads(consumer *state.Consumer, game *itchio.Game, uploads []*i
 // could be updated to. Where both the 32 and the 64-bit build of a game
 // can run, it keeps the two: which one is the update depends on what is
 // installed.
-func NarrowDownUpdates(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtime ox.Runtime, runners []Runner) *NarrowDownUploadsResult {
+func NarrowDownUpdates(consumer *state.Consumer, game *itchio.Game, uploads []*itchio.Upload, runtime ox.Runtime, layers []CompatibilityLayer) *NarrowDownUploadsResult {
 	uf := &uploadFilter{
 		consumer: consumer,
 		runtime:  runtime,
-		runners:  runners,
+		layers:   layers,
 		game:     game,
 		anyArch:  true,
 	}
@@ -65,8 +65,8 @@ func (uf *uploadFilter) canRun(p itchio.Platforms) bool {
 	if IsCompatible(p, uf.runtime) {
 		return true
 	}
-	for _, runner := range uf.runners {
-		if IsCompatible(p, ox.Runtime{Platform: runner.Platform}) {
+	for _, layer := range uf.layers {
+		if IsCompatible(p, ox.Runtime{Platform: layer.Platform}) {
 			return true
 		}
 	}
@@ -176,7 +176,7 @@ func (uf *uploadFilter) uploadPreferences() []func(u *itchio.Upload) int {
 		func(u *itchio.Upload) int {
 			return rank(u.Demo)
 		},
-		// what the machine runs itself, before what needs a runner
+		// what the machine runs itself, before what needs a compatibility layer
 		func(u *itchio.Upload) int {
 			return rank(u.Type == itchio.UploadTypeDefault && !IsCompatible(u.Platforms, uf.runtime))
 		},
@@ -234,16 +234,16 @@ func (uf *uploadFilter) excludeWrongArch(uploads []*itchio.Upload) []*itchio.Upl
 		uploads = excludeWrongArchFor(uploads, uf.runtime.Platform, uf.runtime.Is64)
 	}
 
-	// a runner only gets a say on uploads the machine can't run itself
+	// a compatibility layer only gets a say on uploads the machine can't run itself
 	native := func(u *itchio.Upload) bool {
 		return IsCompatible(u.Platforms, uf.runtime)
 	}
-	for _, runner := range uf.runners {
-		if skip(runner.Is64) {
+	for _, layer := range uf.layers {
+		if skip(layer.Is64) {
 			continue
 		}
 		kept := make(map[*itchio.Upload]bool)
-		for _, u := range excludeWrongArchFor(excludeUploads(uploads, native), runner.Platform, runner.Is64) {
+		for _, u := range excludeWrongArchFor(excludeUploads(uploads, native), layer.Platform, layer.Is64) {
 			kept[u] = true
 		}
 		uploads = excludeUploads(uploads, func(u *itchio.Upload) bool {

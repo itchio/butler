@@ -38,8 +38,8 @@ type OnResultFunc func(res Any)
 type RunSelfParams struct {
 	Consumer *state.Consumer
 
-	// Set to run a butler built for the runner's platform through it
-	Runner *manager.Runner
+	// Run Butler through this compatibility layer on the target platform.
+	CompatibilityLayer *manager.CompatibilityLayer
 
 	// Required when we need to grab a non-native butler to run
 	PrereqsDir string
@@ -54,7 +54,7 @@ type launchInfo struct {
 }
 
 func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) {
-	if params.Runner != nil && params.PrereqsDir == "" {
+	if params.CompatibilityLayer != nil && params.PrereqsDir == "" {
 		return nil, errors.New("RunSelf: PrereqsDir is required to run a non-native butler")
 	}
 
@@ -71,15 +71,15 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 		}
 	}
 
-	if params.Runner != nil {
-		switch params.Runner.Platform {
+	if params.CompatibilityLayer != nil {
+		switch params.CompatibilityLayer.Platform {
 		case ox.PlatformWindows:
 			err := fetchWindowsButler(ctx, params, &info)
 			if err != nil {
 				return nil, err
 			}
 		default:
-			return nil, errors.Errorf("Don't know how to run self for platform (%s)", params.Runner.Platform)
+			return nil, errors.Errorf("Don't know how to run self for platform (%s)", params.CompatibilityLayer.Platform)
 		}
 	}
 
@@ -87,15 +87,15 @@ func RunSelf(ctx context.Context, params RunSelfParams) (*RunSelfResult, error) 
 	args := params.Args
 
 	consumer.Infof("→ Invoking self (%s)", info.SelfPath)
-	if params.Runner != nil {
-		consumer.Infof("  through %s", params.Runner.Name)
+	if params.CompatibilityLayer != nil {
+		consumer.Infof("  through %s", params.CompatibilityLayer.Name)
 	}
 	consumer.Infof("  butler ::: %s", strings.Join(args, " ::: "))
 
 	args = append([]string{"--json"}, args...)
 
-	if params.Runner != nil {
-		info.SelfPath, args, info.WorkingDir = params.Runner.Command(info.SelfPath, args)
+	if params.CompatibilityLayer != nil {
+		info.SelfPath, args, info.WorkingDir = params.CompatibilityLayer.Command(info.SelfPath, args)
 	}
 
 	res := &RunSelfResult{

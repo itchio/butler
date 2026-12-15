@@ -14,15 +14,13 @@ type LaunchTarget struct {
 	// For implicit launch targets, a minimal one will be generated.
 	Action *manifest.Action `json:"action"`
 
-	// Deprecated. The runtime the target is run as: its first runner's
-	// when it has runners, otherwise the machine's. Clients should tell
-	// how a target runs from runners, and what it is from the strategy's
-	// candidate.
+	// Deprecated. Use compatibilityLayers to see how the target can run
+	// and the strategy's candidate to identify the executable.
 	Host LaunchHost `json:"host"`
 
-	// What this target can be run through when the machine doesn't run
-	// it by itself, preferred first. Empty when the machine runs it.
-	Runners []LaunchRunner `json:"runners"`
+	// Available compatibility layers in preference order. Empty when
+	// the target runs directly.
+	CompatibilityLayers []CompatibilityLayer `json:"compatibilityLayers"`
 
 	// Detailed launch strategy
 	Strategy *StrategyResult `json:"strategy"`
@@ -33,12 +31,9 @@ type LaunchHost struct {
 	Runtime ox.Runtime `json:"runtime"`
 }
 
-// Something a launch target is run through because the machine can't run
-// it by itself, like wine for a windows executable. What kind of target
-// it is for is told by the target's own strategy and candidate.
-type LaunchRunner struct {
-	// Identifies the runner, for example "wine". This is the name a
-	// cave's runner setting takes.
+// A compatibility layer runs executables built for another platform.
+type CompatibilityLayer struct {
+	// Name used in launch requests and cave settings, e.g. "wine" or "umu".
 	Name string `json:"name"`
 }
 

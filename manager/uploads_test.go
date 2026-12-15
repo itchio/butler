@@ -358,12 +358,12 @@ func Test_NarrowDownUploads(t *testing.T) {
 	}
 }
 
-func Test_NarrowDownUploads_Runner(t *testing.T) {
+func Test_NarrowDownUploads_CompatibilityLayer(t *testing.T) {
 	consumer := makeTestConsumer(t)
 	game := &itchio.Game{Classification: itchio.GameClassificationGame}
 
 	linux64 := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
-	wine := []manager.Runner{{Platform: ox.PlatformWindows, Is64: true}}
+	wine := []manager.CompatibilityLayer{{Platform: ox.PlatformWindows, Is64: true}}
 
 	windows32 := &itchio.Upload{Platforms: itchio.Platforms{Windows: "386"}, Filename: "game-win32.zip", Type: "default"}
 	windows64 := &itchio.Upload{Platforms: itchio.Platforms{Windows: "amd64"}, Filename: "game-win64.zip", Type: "default"}
@@ -372,10 +372,10 @@ func Test_NarrowDownUploads_Runner(t *testing.T) {
 	uploads := []*itchio.Upload{windows32, windows64, mac, linux}
 
 	res := manager.NarrowDownUploads(consumer, game, uploads, linux64, nil)
-	assert.Equal(t, []*itchio.Upload{linux}, res.Uploads, "windows uploads need a runner")
+	assert.Equal(t, []*itchio.Upload{linux}, res.Uploads, "windows uploads need a compatibility layer")
 
 	res = manager.NarrowDownUploads(consumer, game, uploads, linux64, wine)
-	assert.Equal(t, []*itchio.Upload{linux, windows64}, res.Uploads, "the native upload comes before the one the runner handles")
+	assert.Equal(t, []*itchio.Upload{linux, windows64}, res.Uploads, "the native upload comes before the one the layer handles")
 	assert.Equal(t, []*itchio.Upload{windows32, mac}, res.IncompatibleUploads)
 
 	res = manager.NarrowDownUpdates(consumer, game, uploads, linux64, wine)
@@ -391,7 +391,7 @@ func Test_NarrowDownUploads_Runner(t *testing.T) {
 
 	linuxAndWin32 := &itchio.Upload{Platforms: itchio.Platforms{Linux: "amd64", Windows: "386"}, Filename: "game-multi.zip", Type: "default"}
 	res = manager.NarrowDownUploads(consumer, game, []*itchio.Upload{linuxAndWin32, windows64}, linux64, wine)
-	assert.Equal(t, []*itchio.Upload{linuxAndWin32, windows64}, res.Uploads, "the runner's arch doesn't exclude a native upload")
+	assert.Equal(t, []*itchio.Upload{linuxAndWin32, windows64}, res.Uploads, "the layer's arch doesn't exclude a native upload")
 }
 
 func Test_NarrowDownUploads_Order(t *testing.T) {
@@ -399,7 +399,7 @@ func Test_NarrowDownUploads_Order(t *testing.T) {
 	game := &itchio.Game{Classification: itchio.GameClassificationGame}
 
 	linux64 := ox.Runtime{Platform: ox.PlatformLinux, Is64: true}
-	wine := []manager.Runner{{Platform: ox.PlatformWindows, Is64: true}}
+	wine := []manager.CompatibilityLayer{{Platform: ox.PlatformWindows, Is64: true}}
 
 	linux := itchio.Platforms{Linux: "all"}
 	windows := itchio.Platforms{Windows: "all"}

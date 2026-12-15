@@ -22,7 +22,7 @@ func GetTargets(rc *butlerd.RequestContext, params butlerd.LaunchGetTargetsParam
 
 	targetRes, err := getTargets(rc, getTargetsParams{
 		info:      info,
-		runners:   manager.FindRunners(rc.Consumer),
+		layers:    manager.FindCompatibilityLayers(rc.Consumer),
 		deepProbe: params.DeepProbe,
 	})
 	if err != nil {

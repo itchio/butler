@@ -85,8 +85,8 @@ func (s *umuSetup) notify() {
 		if finished {
 			break
 		}
-		messages.LaunchRunnerSetup.Notify(s.rc, butlerd.LaunchRunnerSetupNotification{
-			Runner: "umu", Message: line,
+		messages.LaunchCompatibilityLayerSetup.Notify(s.rc, butlerd.LaunchCompatibilityLayerSetupNotification{
+			Name: "umu", Message: line,
 		})
 	}
 	if s.pid != 0 {
