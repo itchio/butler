@@ -297,6 +297,8 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 		params.SessionStarted()
 
 		exitCode, signal, err := interpretRunError(run.Run())
+		stdout.Close()
+		stderr.Close()
 		messages.LaunchExited.Notify(params.RequestContext, butlerd.LaunchExitedNotification{})
 		if err != nil {
 			return errors.WithStack(startError(err, runtime.GOOS, params.FullTargetPath, params.Sandbox))
@@ -337,22 +339,22 @@ func (l *Launcher) Do(params launch.LauncherParams) error {
 
 	if err != nil {
 		consumer.Errorf("Had error: %s", err.Error())
-		if len(stderr.Lines()) == 0 {
+		if lines := stderr.Lines(); len(lines) == 0 {
 			consumer.Errorf("No messages for standard error")
 			consumer.Errorf("→ Standard error: empty")
 		} else {
 			consumer.Errorf("→ Standard error ================")
-			for _, l := range stderr.Lines() {
+			for _, l := range lines {
 				consumer.Errorf("  %s", l)
 			}
 			consumer.Errorf("=================================")
 		}
 
-		if len(stdout.Lines()) == 0 {
+		if lines := stdout.Lines(); len(lines) == 0 {
 			consumer.Errorf("→ Standard output: empty")
 		} else {
 			consumer.Errorf("→ Standard output ===============")
-			for _, l := range stdout.Lines() {
+			for _, l := range lines {
 				consumer.Errorf("  %s", l)
 			}
 			consumer.Errorf("=================================")
