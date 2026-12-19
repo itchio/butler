@@ -488,3 +488,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.ref_name }}" butler-*.zip --clobber
+
+      - name: Update Homebrew tap
+        if: github.ref_type == 'tag'
+        env:
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "TAP_TOKEN not set, skipping Homebrew tap update"
+            exit 0
+          fi
+          release/update-tap.sh "${{ github.ref_name }}" .
