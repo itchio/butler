@@ -1,0 +1,41 @@
+class Butler < Formula
+  desc "Command-line tools for itch.io: push builds, manage your library"
+  homepage "https://itch.io/docs/butler"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/itchio/butler/releases/download/v@VERSION@/butler-darwin-universal.zip"
+      sha256 "@SHA_DARWIN_UNIVERSAL@"
+    end
+    on_intel do
+      url "https://github.com/itchio/butler/releases/download/v@VERSION@/butler-darwin-universal.zip"
+      sha256 "@SHA_DARWIN_UNIVERSAL@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/itchio/butler/releases/download/v@VERSION@/butler-linux-arm64.zip"
+      sha256 "@SHA_LINUX_ARM64@"
+    end
+    on_intel do
+      url "https://github.com/itchio/butler/releases/download/v@VERSION@/butler-linux-amd64.zip"
+      sha256 "@SHA_LINUX_AMD64@"
+    end
+  end
+
+  def install
+    # Homebrew enters the zip's single "<os>-<arch>/" directory. Linux zips also ship
+    # 7-zip libraries that butler loads from next to its own executable, so keep
+    # everything together in libexec and link only the binary.
+    libexec.install Dir["*"]
+    # the release zips do not preserve the executable bit
+    chmod 0755, libexec/"butler"
+    bin.install_symlink libexec/"butler"
+  end
+
+  test do
+    system bin/"butler", "-V"
+  end
+end
