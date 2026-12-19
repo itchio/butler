@@ -20,6 +20,7 @@ You can find installation guides for each platform below:
   - [Installing butler on Windows](#on-windows)
   - [Installing butler on Linux](#on-linux)
   - [Installing butler on macOS](#on-macos)
+  - [Installing butler with Homebrew (macOS and Linux)](#with-homebrew)
 
 ### Automation-friendly way
 
@@ -52,6 +53,18 @@ tracker is a good place to ask: https://github.com/itchio/butler/issues/
 
 Adding butler to your PATH allows you to launch it from anywhere, no matter
 which directory you're currently in.
+
+### With Homebrew
+
+On macOS or Linux with [Homebrew](https://brew.sh) installed:
+
+```sh
+brew install itchio/tap/butler
+```
+
+Upgrade later with `brew upgrade butler`. The formula installs the same signed
+and notarized release builds that are published on the
+[GitHub releases page](https://github.com/itchio/butler/releases).
 
 ### On Windows
 
